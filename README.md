@@ -382,7 +382,7 @@ The client can prove to rocalytics-api that its requests come from the genuine a
    ```
 
    Use `"development"` for a development build that should use Apple's development App Attest environment (TestFlight and App Store builds always use production). Enable the App Attest capability on the bundle id in the Apple Developer portal and regenerate the provisioning profiles. Rebuild the app: the module is native. The client never imports the package; it probes the binary for its native module (`ExpoAppIntegrity`), so a JS update reaching an older build without it sends no attestation instead of crashing.
-2. Android only: pass the app's Google Cloud project number, `new RocalyticsClient({ attest: { cloudProjectNumber: "123456789" } })`. `attest.waitMs` (default 3000) bounds how long the first request waits for a token, and `attest: { disabled: true }` turns attestation off.
+2. Android only: pass the Google Cloud project number the app requests Play Integrity tokens with, `new RocalyticsClient({ attest: { cloudProjectNumber: "123456789" } })`. It is sent to `POST /attest` as `cloud_project_number`, and the API decodes only with a project it holds a key for (no default), so the project must be registered there first. `attest.waitMs` (default 3000) bounds how long the first request waits for a token, and `attest: { disabled: true }` turns attestation off.
 3. The app needs an `attest_apps` row on the API. See the rocalytics-api attest README.
 4. For product analytics, send the token with each batch: `createAnalytics({ ..., headers: (batch) => rocalytics.attestHeaders(batch) })`. `createAnalytics`'s `appId` must equal the native application id (iOS bundle id, Android package name), or its batches get no header.
 
