@@ -720,14 +720,14 @@ describe("attest token manager", () => {
     expect(m.state()).toBe("idle");
   });
 
-  it("Android: prepare(cloudProjectNumber) once, then requestToken; body android_integrity", async () => {
+  it("Android: prepare(cloudProjectNumber) once, then requestToken; body android_integrity with cloud_project_number", async () => {
     const { fetch, calls } = scriptedFetch([challenge("c1"), token(jwt(0)), challenge("c2"), token(jwt(100))]);
     const p = androidProvider();
     const m = manager(p, fetch, { cloudProjectNumber: "123" });
     expect(await m.getToken()).toBe(jwt(0));
     expect(calls[0]).toEqual({ url: `${URL_}/challenge?app_id=com.a&platform=android`, init: GET });
     expect(calls[1]).toMatchObject({ url: URL_, init: POST });
-    expect(sent(calls, 1)).toEqual({ kind: "android_integrity", app_id: "com.a", roca_id: "r1", challenge: "c1", integrity_token: "INT", app_version: "1.4.0" });
+    expect(sent(calls, 1)).toEqual({ kind: "android_integrity", app_id: "com.a", roca_id: "r1", challenge: "c1", integrity_token: "INT", cloud_project_number: "123", app_version: "1.4.0" });
     expect(stored()).toMatchObject({ platform: "android", roca_id: "r1" });
     rocaId = "r2";
     expect(await m.getToken()).toBe(jwt(100));

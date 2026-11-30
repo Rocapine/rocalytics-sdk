@@ -7,6 +7,8 @@ The format follows Keep a Changelog, and the project follows Semantic Versioning
 Versions before 1.0.0 may include breaking changes in a minor release. Once 1.0.0 is released, the entries before it may be truncated from this file.
 
 ## [Unreleased]
+### Changed
+- Android: `POST /attest` sends `attest.cloudProjectNumber` as `cloud_project_number`, so the API decodes the Play Integrity token with that project's key. The API has no default project and refuses an Android attestation without it.
 
 ## [0.13.1] - 2026-11-26
 ### Changed

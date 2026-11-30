@@ -296,7 +296,7 @@ export function createAttestTokenManager(options: AttestManagerOptions): AttestT
           if (!live()) return null;
           prepared = true;
         }
-        body = { kind: "android_integrity", app_id: appId, roca_id: rocaId, challenge, integrity_token: await provider.requestToken(binding) };
+        body = { kind: "android_integrity", app_id: appId, roca_id: rocaId, challenge, integrity_token: await provider.requestToken(binding), cloud_project_number: options.cloudProjectNumber };
       }
     } catch (error) {
       if (!live()) return null;
