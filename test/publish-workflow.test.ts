@@ -55,4 +55,19 @@ describe("publish workflow (npm trusted publishing)", () => {
     expect(yml).toMatch(/npm ci/);
     expect(yml).toMatch(/npm publish --tag/);
   });
+
+  it("rebuilds Lens only after the release is published, with no inherited permissions", () => {
+    expect(yml).toMatch(/^ {2}notify-lens:\n {4}needs: publish\n {4}permissions: \{\}$/m);
+  });
+
+  it("calls the Lens deploy hook from a secret, never failing the release over it", () => {
+    const job = yml.split(/^ {2}notify-lens:$/m)[1] ?? "";
+    expect(job).toContain("secrets.LENS_DEPLOY_HOOK");
+    expect(job).toMatch(/curl [^\n]*-X POST "\$LENS_DEPLOY_HOOK"/);
+    // A prerelease goes to `next`; Lens reads `latest`.
+    expect(job).toMatch(/case "\$version" in \*-\*\)/);
+    // Lens fetches the latest tarball, so the hook waits for npm to serve this version.
+    expect(job).toContain("npm view @rocapine/rocalytics-sdk@latest version");
+    expect(job).not.toMatch(/exit 1/);
+  });
 });
