@@ -75,3 +75,41 @@ jobs:
             -f event_type=sdk-released \
             -F 'client_payload[sdk]=rocalytics-sdk' \
             -F "client_payload[version]=${GITHUB_REF_NAME#v}"
+
+  # Rebuilds Lens (lens.rocapine.io), whose documentation reads this package's
+  # docs/site from the latest version on npm when it builds. LENS_DEPLOY_HOOK
+  # is a Cloudflare Workers Builds deploy hook URL; the URL is the credential,
+  # so it is a secret. Separate from `publish`, which must stay exactly what
+  # npm trusts, and it never fails a release: Lens picks the pages up on its
+  # next deploy anyway.
+  notify-lens:
+    needs: publish
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rebuild Lens once npm serves the new version as latest
+        env:
+          LENS_DEPLOY_HOOK: ${{ secrets.LENS_DEPLOY_HOOK }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          case "$version" in *-*)
+            echo "Prerelease $version goes to the next dist-tag; Lens reads latest. Nothing to rebuild."
+            exit 0 ;;
+          esac
+          if [ -z "$LENS_DEPLOY_HOOK" ]; then
+            echo "::warning::LENS_DEPLOY_HOOK is not set: Lens shows these docs only after its next deploy."
+            exit 0
+          fi
+          # Lens fetches the latest tarball when it builds, so wait for the
+          # registry to serve this version as latest (at most 5 minutes).
+          for attempt in $(seq 1 30); do
+            latest=$(npm view @rocapine/rocalytics-sdk@latest version 2>/dev/null || true)
+            [ "$latest" = "$version" ] && break
+            sleep 10
+          done
+          if [ "$latest" != "$version" ]; then
+            echo "::warning::npm still serves $latest as latest after 5 minutes; rebuilding Lens anyway."
+          fi
+          if ! curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 -X POST "$LENS_DEPLOY_HOOK" -o /dev/null; then
+            echo "::warning::The Lens deploy hook failed: Lens shows these docs only after its next deploy."
+          fi

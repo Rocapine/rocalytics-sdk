@@ -6,7 +6,18 @@ Headless client SDK for Onboarding Studio. The first surface is the **onboarding
 - **One payload contract.** Every send is a snapshot in the shape of the [onboarding run contract v1](docs/onboarding-run-contract.md) (`schema_version: 1`), with a [JSON Schema](docs/onboarding-run.schema.json) and [TypeScript types](docs/onboarding-run.types.ts). The contract is authoritative; this README only explains how the tracker applies it.
 - **Pluggable transport.** Snapshots go to a sink. The stock sink POSTs to an HTTP collector you configure.
 
-> Status: `0.3.0` is the latest version on npm. 0.2.0 is the first published version; 0.1.0 never was.
+## Documentation
+
+The guide is in [`docs/site/`](docs/site), shipped in the package and shown in Lens:
+
+1. [Install the SDK](docs/site/install.md)
+2. [Identify users](docs/site/identify-users.md)
+3. [Track events](docs/site/track-events.md)
+4. [Purchases](docs/site/purchases.md)
+5. [Onboarding and paywalls](docs/site/onboarding-and-paywalls.md)
+6. [Event reference](docs/site/event-reference.md)
+
+This README is the full reference of the API, its delivery rules and its limits.
 
 ## Installing
 
@@ -15,6 +26,8 @@ The package is public on the npm registry:
 ```sh
 npm install @rocapine/rocalytics-sdk
 ```
+
+The client's peers, the allowlist check and how to see the first events in Lens: [Install the SDK](docs/site/install.md).
 
 ## Subpaths
 
@@ -456,7 +469,7 @@ That endpoint answers success with a 2xx and no body, so a 2xx is accepted. Othe
 
 ## Product analytics
 
-`/analytics` sends product events (what Amplitude's `track` carries today) to the Rocalytics warehouse: BigQuery, read by Mitzu. It is separate from `/client`'s typed `track`, which only carries attribution events and is unchanged. Contract: [`docs/event-batch.schema.json`](docs/event-batch.schema.json).
+`/analytics` sends product events (what Amplitude's `track` carries today) to the Rocalytics warehouse: BigQuery, read by Lens. It is separate from `/client`'s typed `track`, which only carries attribution events and is unchanged. Contract: [`docs/event-batch.schema.json`](docs/event-batch.schema.json).
 
 ```ts
 import { createAnalytics } from "@rocapine/rocalytics-sdk/analytics";
@@ -516,5 +529,7 @@ Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md), in Keep a Changelog form
 2. Leave an empty `## [Unreleased]` section above it.
 
 To publish, bump the version and its CHANGELOG heading on `main`, then create a GitHub release tagged `v<version>` (for example `v0.3.0`). `.github/workflows/publish.yml` publishes it to npm through trusted publishing (OIDC): no npm token exists, and provenance is attached. The workflow refuses a tag that does not match `package.json`, and `prepublishOnly` runs lint, the test type-check, the tests, a build and the exports check first (npm runs it before `prepack`, so it builds itself), so a failing tree cannot be published. A prerelease version (`x.y.z-rc.1`) is published under the `next` dist-tag, never `latest`.
+
+Once a version is published as `latest`, the same workflow calls Lens's deploy hook (the `LENS_DEPLOY_HOOK` secret), so Lens rebuilds its documentation from the new version's `docs/site/`. Without the secret it only warns.
 
 A test fails if the `package.json` version has no matching heading, or if the Unreleased section is missing.

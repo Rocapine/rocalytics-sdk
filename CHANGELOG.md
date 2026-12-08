@@ -7,6 +7,9 @@ The format follows Keep a Changelog, and the project follows Semantic Versioning
 Versions before 1.0.0 may include breaking changes in a minor release. Once 1.0.0 is released, the entries before it may be truncated from this file.
 
 ## [Unreleased]
+### Added
+- `docs/site/`: the SDK's guide (Install the SDK, Identify users, Track events, Purchases, Onboarding and paywalls, Event reference), shipped in the package. Lens reads it from the latest published version to build its documentation. The README links to it.
+
 ## [0.13.2] - 2026-12-01
 ### Changed
 - Android: `POST /attest` sends `attest.cloudProjectNumber` as `cloud_project_number`, so the API decodes the Play Integrity token with that project's key. The API has no default project and refuses an Android attestation without it.
