@@ -3,7 +3,7 @@ title: Feature flags
 section: sdk
 order: 6
 related: [track-events, event-reference, install]
-summary: Read feature flags written in Lens: turn a feature on or off, roll it out to a share of users, or give an audience its own value, without a release.
+summary: Read feature flags written in Lens to turn a feature on or off, roll it out to a share of users, or give an audience its own value, without a release.
 ---
 
 # Feature flags

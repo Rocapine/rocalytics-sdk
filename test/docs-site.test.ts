@@ -37,6 +37,9 @@ function parseFrontMatter(text: string): { meta: FrontMatter; body: string } {
     if (!kv) throw new Error(`unreadable front matter line: ${line}`);
     const [, key, raw] = kv;
     if (key in meta) throw new Error(`duplicate key ${key}`);
+    // Lens parses this with a real YAML parser: in a plain scalar, ": " starts a nested mapping
+    // and " #" a comment (a summary with "Lens: turn…" broke the Lens build after 0.14.0).
+    if (!raw.startsWith("[") && /: | #/.test(raw)) throw new Error(`plain scalar with ": " or " #" in ${key}: ${raw}`);
     meta[key] = raw.startsWith("[")
       ? raw.replace(/^\[|\]$/g, "").split(",").map((s) => s.trim()).filter(Boolean)
       : /^-?\d+$/.test(raw)

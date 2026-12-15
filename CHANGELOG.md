@@ -8,6 +8,10 @@ Versions before 1.0.0 may include breaking changes in a minor release. Once 1.0.
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-15
+### Fixed
+- `docs/site/feature-flags.md`: its front matter summary held ": ", which a YAML parser reads as a nested mapping, so Lens failed to build its docs from 0.14.0. The docs test now refuses ": " and " #" in an unquoted front matter value.
+
 ## [0.14.0] - 2026-12-15
 ### Added
 - `@rocapine/rocalytics-sdk/flags` (new subpath, experimental): feature flags written in Lens. `new RocalyticsFlags(client, { analytics, storage, appState })` fetches the app's rules file from `https://flags.rocapine.io/v1/flags/<app id>` (ETag, the last good file kept in `storage`, a lower revision ignored, over 256 KB refused, refreshed on return to the foreground at most every 5 minutes), evaluates flags on the device (bucket = murmur3_32 of `<salt>/<roca_id>` mod 10000, audiences checked in order) and sends `$exposure` through product analytics once per session per flag and variant. `ready` (with `readyTimeoutMs`, default 2000 ms), synchronous `get(key, default)` (falls back to the default on a JSON type mismatch), `setAttributes`, `onChange` (a flag turned Off applies mid-session), dev `overrides`, and `createUseFlag(React, flags)`. Guide: `docs/site/feature-flags.md`.
