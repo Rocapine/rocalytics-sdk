@@ -63,7 +63,7 @@ describe("RocalyticsFlags", () => {
     const { flags, tracked, srv } = setup();
     expect(flags.get("signup_cta", DEFAULT)).toBe(DEFAULT); // before ready
     await flags.ready;
-    expect(srv.calls[0].url).toBe(`https://in.rocapine.com/v1/flags/${APP}`);
+    expect(srv.calls[0].url).toBe(`https://flags.rocapine.io/v1/flags/${APP}`);
     expect(flags.get("signup_cta", DEFAULT)).toEqual({ label: "Start free" });
     flags.get("signup_cta", DEFAULT);
     expect(tracked).toEqual([{ name: "$exposure", properties: { flag: "signup_cta", variant: "b", reason: "matched", audience: "everyone", flag_revision: 1, rules_revision: 1 } }]);

@@ -9,7 +9,7 @@ import { evaluate } from "./evaluate";
 import { fetchRules, readStored, writeStored, type FlagsFetch, type StoredRules } from "./store";
 
 /** The edge worker that serves rules files (Rocapine/rocalytics-api edge/). */
-export const ROCALYTICS_FLAGS_BASE = "https://in.rocapine.com";
+export const ROCALYTICS_FLAGS_BASE = "https://flags.rocapine.io";
 
 /** What flags need from the Rocalytics client. `RocalyticsClient` fits as is. */
 export interface FlagsHost {
@@ -40,7 +40,7 @@ export interface RocalyticsFlagsOptions {
   storage?: KeyValueStorage;
   /** Default `rocalytics.flags.v1.<app id>`. */
   storageKey?: string;
-  /** Default `https://in.rocapine.com`. */
+  /** Default `https://flags.rocapine.io`. */
   baseUrl?: string;
   /** Defaults to the global `fetch`. */
   fetch?: FlagsFetch;

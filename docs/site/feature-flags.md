@@ -57,7 +57,7 @@ export function onPlanKnown(plan: "free" | "pro") {
 
 - `analytics` is the product analytics instance from [Track events](./track-events.md). Without it flags work and send no `$exposure`.
 - `storage` keeps the last good rules file, so a launch without network reads the same values as the last one. Without it such a launch reads code defaults.
-- The client's `baseUrl` is not used: the rules file comes from `https://in.rocapine.com/v1/flags/<app id>` (`baseUrl` in the flags options to change it).
+- The client's `baseUrl` is not used: the rules file comes from `https://flags.rocapine.io/v1/flags/<app id>` (`baseUrl` in the flags options to change it).
 
 ## Wait on the splash
 
