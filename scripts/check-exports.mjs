@@ -38,8 +38,11 @@ check(require(path.join(root, "paywall")).createPaywallTracker === paywall.creat
 const analytics = require("@rocapine/rocalytics-sdk/analytics");
 check(typeof analytics.createAnalytics === "function", "@rocapine/rocalytics-sdk/analytics exports createAnalytics");
 check(require(path.join(root, "analytics")).createAnalytics === analytics.createAnalytics, "analytics/ stub folder resolves to the same module");
+const flagsModule = require("@rocapine/rocalytics-sdk/flags");
+check(typeof flagsModule.RocalyticsFlags === "function", "@rocapine/rocalytics-sdk/flags exports RocalyticsFlags");
+check(require(path.join(root, "flags")).RocalyticsFlags === flagsModule.RocalyticsFlags, "flags/ stub folder resolves to the same module");
 
-for (const sub of ["onboarding", "core", "client", "paywall", "analytics"]) {
+for (const sub of ["onboarding", "core", "client", "paywall", "analytics", "flags"]) {
   check(fs.existsSync(path.join(root, "dist", sub, "index.d.ts")), `dist/${sub}/index.d.ts exists`);
 }
 
@@ -54,7 +57,7 @@ const resolveJs = (from, spec) => {
   throw new Error(`${path.relative(root, from)}: cannot resolve ${spec}`);
 };
 
-for (const sub of ["onboarding", "core", "paywall", "analytics"]) {
+for (const sub of ["onboarding", "core", "paywall", "analytics", "flags"]) {
   const seen = new Set();
   const external = [];
   const stack = [path.join(root, "dist", sub, "index.js")];

@@ -38,8 +38,9 @@ The client's peers, the allowlist check and how to see the first events in Lens:
 | `@rocapine/rocalytics-sdk/client` | The Rocalytics client, and a sink that delivers the tracker's runs to Rocalytics. Public API. Needs the Expo peers below. |
 | `@rocapine/rocalytics-sdk/paywall` | The paywall presentation tracker. Public API. |
 | `@rocapine/rocalytics-sdk/analytics` | Product analytics events, batched to the warehouse (Amplitude-shaped `track`, `setUserId`, `identify`, `reset`). Public API, experimental. |
+| `@rocapine/rocalytics-sdk/flags` | Feature flags written in Lens, evaluated on the device, with an `$exposure` event per flag read. Public API, experimental. Guide: [Feature flags](docs/site/feature-flags.md). |
 
-The package is for tracking only: it holds no remote-control code. `/onboarding`, `/paywall` and `/analytics` never import `/client`, so an app that only tracks onboarding or paywalls installs and bundles no native module.
+Besides tracking, `/flags` reads feature flags; it imports no other subpath, and the trackers never import it. The package holds no other remote-control code. `/onboarding`, `/paywall` and `/analytics` never import `/client`, so an app that only tracks onboarding or paywalls installs and bundles no native module.
 
 ## A hand-coded onboarding
 
