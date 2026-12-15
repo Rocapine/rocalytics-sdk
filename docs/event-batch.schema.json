@@ -19,7 +19,7 @@
         "required": ["event_id", "name", "time"],
         "properties": {
           "event_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$" },
-          "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Chosen by the app, except the events the SDK adds: $identify (analytics.identify) and $exposure (a feature flag read by @rocapine/rocalytics-sdk/flags, once per session per flag and variant, with properties flag, variant, reason, audience, flag_revision and rules_revision; see docs/flags-rules.schema.json)" },
           "time": { "type": "integer", "description": "Device time of the event, ms since the epoch" },
           "roca_id": { "type": ["string", "null"], "maxLength": 128 },
           "user_id": { "type": ["string", "null"], "maxLength": 128, "description": "The app's own account id (Amplitude setUserId)" },

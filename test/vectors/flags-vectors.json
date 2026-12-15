@@ -1,0 +1,2945 @@
+{
+ "description": "Shared feature flag test vectors: the SDK's evaluator, Lens's compiler tests and the edge tests run these. Expectations were computed with an independent implementation (Python, mmh3). murmur3: murmur3_32 x86 on the UTF-8 bytes of input. buckets: murmur3_32('<salt>/<unit>') mod 10000. cases: evaluate(files[rules] or no file when null, flag, unit, attributes); an attribute missing from attributes is unknown to the device. expect.variant null means the code default.",
+ "murmur3": [
+  {
+   "input": "",
+   "seed": 0,
+   "output": 0
+  },
+  {
+   "input": "a",
+   "seed": 0,
+   "output": 1009084850
+  },
+  {
+   "input": "ab",
+   "seed": 0,
+   "output": 2613040991
+  },
+  {
+   "input": "abc",
+   "seed": 0,
+   "output": 3017643002
+  },
+  {
+   "input": "abcd",
+   "seed": 0,
+   "output": 1139631978
+  },
+  {
+   "input": "test",
+   "seed": 0,
+   "output": 3127628307
+  },
+  {
+   "input": "Hello, world!",
+   "seed": 0,
+   "output": 3224780355
+  },
+  {
+   "input": "The quick brown fox jumps over the lazy dog",
+   "seed": 0,
+   "output": 776992547
+  },
+  {
+   "input": "été/日本",
+   "seed": 0,
+   "output": 2896549032
+  },
+  {
+   "input": "signup_cta.k7f3a9/2f1e7a3c-0b9d-4e55-9c1a-7d2b8f6e4a10",
+   "seed": 0,
+   "output": 2212363653
+  }
+ ],
+ "buckets": [
+  {
+   "salt": "signup_cta.k7f3a9",
+   "unit": "u7947",
+   "bucket": 0
+  },
+  {
+   "salt": "signup_cta.k7f3a9",
+   "unit": "u3262",
+   "bucket": 1999
+  },
+  {
+   "salt": "signup_cta.k7f3a9",
+   "unit": "u27340",
+   "bucket": 2000
+  },
+  {
+   "salt": "signup_cta.k7f3a9",
+   "unit": "u13087",
+   "bucket": 9999
+  },
+  {
+   "salt": "signup_cta.k7f3a9",
+   "unit": "2f1e7a3c-0b9d-4e55-9c1a-7d2b8f6e4a10",
+   "bucket": 3653
+  }
+ ],
+ "files": {
+  "rollout_20": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 10,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "signup_cta": {
+     "state": "on",
+     "flag_revision": 3,
+     "salt": "signup_cta.k7f3a9",
+     "control": "control",
+     "variants": {
+      "b": {
+       "label": "Start free"
+      },
+      "control": {
+       "label": "Create account"
+      }
+     },
+     "audiences": [
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "b",
+         2000
+        ],
+        [
+         "control",
+         8000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "rollout_30": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 11,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "signup_cta": {
+     "state": "on",
+     "flag_revision": 4,
+     "salt": "signup_cta.k7f3a9",
+     "control": "control",
+     "variants": {
+      "b": {
+       "label": "Start free"
+      },
+      "control": {
+       "label": "Create account"
+      }
+     },
+     "audiences": [
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "b",
+         3000
+        ],
+        [
+         "control",
+         7000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "off": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 12,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "signup_cta": {
+     "state": "off",
+     "flag_revision": 5,
+     "salt": "signup_cta.k7f3a9",
+     "control": "control",
+     "variants": {
+      "b": {
+       "label": "Start free"
+      },
+      "control": {
+       "label": "Create account"
+      }
+     },
+     "audiences": [
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "b",
+         3000
+        ],
+        [
+         "control",
+         7000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "full": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 13,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "signup_cta": {
+     "state": "on",
+     "flag_revision": 3,
+     "salt": "signup_cta.k7f3a9",
+     "control": "control",
+     "variants": {
+      "b": {
+       "label": "Start free"
+      },
+      "control": {
+       "label": "Create account"
+      }
+     },
+     "audiences": [
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "b",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "three_way": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 14,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "paywall_copy": {
+     "state": "on",
+     "flag_revision": 1,
+     "salt": "paywall_copy.q1w2e3",
+     "control": "control",
+     "variants": {
+      "short": "Go premium",
+      "long": {
+       "title": "Unlock everything",
+       "bullets": [
+        "a",
+        "b"
+       ]
+      },
+      "control": "Upgrade"
+     },
+     "audiences": [
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "short",
+         3333
+        ],
+        [
+         "long",
+         3333
+        ],
+        [
+         "control",
+         3334
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_platform_ios": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_platform_ios",
+       "filters": [
+        {
+         "attr": "platform",
+         "op": "is",
+         "value": "ios"
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_app_version_gte": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_app_version_gte",
+       "filters": [
+        {
+         "attr": "app_version",
+         "op": "gte",
+         "value": "1.10.0"
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_app_version_lt": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_app_version_lt",
+       "filters": [
+        {
+         "attr": "app_version",
+         "op": "lt",
+         "value": "1.10"
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_app_version_eq": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_app_version_eq",
+       "filters": [
+        {
+         "attr": "app_version",
+         "op": "eq",
+         "value": "1.17"
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_app_version_between": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_app_version_between",
+       "filters": [
+        {
+         "attr": "app_version",
+         "op": "between",
+         "values": [
+          "1.16.0",
+          "1.17.2"
+         ]
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_os_version_gte": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_os_version_gte",
+       "filters": [
+        {
+         "attr": "os_version",
+         "op": "gte",
+         "value": "17"
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_os_version_lt": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_os_version_lt",
+       "filters": [
+        {
+         "attr": "os_version",
+         "op": "lt",
+         "value": "14.5"
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_country_in": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_country_in",
+       "filters": [
+        {
+         "attr": "country",
+         "op": "in",
+         "values": [
+          "FR",
+          "BE"
+         ]
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_country_not_in": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_country_not_in",
+       "filters": [
+        {
+         "attr": "country",
+         "op": "not_in",
+         "values": [
+          "US"
+         ]
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_language_in": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_language_in",
+       "filters": [
+        {
+         "attr": "language",
+         "op": "in",
+         "values": [
+          "fr"
+         ]
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_language_not_in": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_language_not_in",
+       "filters": [
+        {
+         "attr": "language",
+         "op": "not_in",
+         "values": [
+          "en"
+         ]
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_days_lt": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_days_lt",
+       "filters": [
+        {
+         "attr": "days_since_install",
+         "op": "lt",
+         "value": 7
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_days_gte": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_days_gte",
+       "filters": [
+        {
+         "attr": "days_since_install",
+         "op": "gte",
+         "value": 7
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_signed_in_true": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_signed_in_true",
+       "filters": [
+        {
+         "attr": "signed_in",
+         "op": "is",
+         "value": true
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_custom_is": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_custom_is",
+       "filters": [
+        {
+         "attr": "custom.plan",
+         "op": "is",
+         "value": "free"
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_custom_in": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_custom_in",
+       "filters": [
+        {
+         "attr": "custom.level",
+         "op": "in",
+         "values": [
+          1,
+          2,
+          3
+         ]
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_custom_lt": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_custom_lt",
+       "filters": [
+        {
+         "attr": "custom.streak",
+         "op": "lt",
+         "value": 3
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_custom_gte": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_custom_gte",
+       "filters": [
+        {
+         "attr": "custom.streak",
+         "op": "gte",
+         "value": 3
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_custom_is_bool": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_custom_is_bool",
+       "filters": [
+        {
+         "attr": "custom.beta",
+         "op": "is",
+         "value": true
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "f_and_fr_new": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 20,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 2,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "on": true,
+      "control": false
+     },
+     "audiences": [
+      {
+       "id": "aud_and_fr_new",
+       "filters": [
+        {
+         "attr": "country",
+         "op": "in",
+         "values": [
+          "FR"
+         ]
+        },
+        {
+         "attr": "days_since_install",
+         "op": "lt",
+         "value": 7
+        }
+       ],
+       "split": [
+        [
+         "on",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "on",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "first_match": {
+   "schema": 1,
+   "app_id": "com.example.app",
+   "revision": 21,
+   "published_at": "2026-12-15T10:40:00Z",
+   "flags": {
+    "t": {
+     "state": "on",
+     "flag_revision": 7,
+     "salt": "t.salt",
+     "control": "control",
+     "variants": {
+      "fr": "bonjour",
+      "eu": "hello",
+      "control": "hi"
+     },
+     "audiences": [
+      {
+       "id": "aud_fr",
+       "filters": [
+        {
+         "attr": "country",
+         "op": "in",
+         "values": [
+          "FR"
+         ]
+        }
+       ],
+       "split": [
+        [
+         "fr",
+         10000
+        ],
+        [
+         "eu",
+         0
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "aud_eu",
+       "filters": [
+        {
+         "attr": "country",
+         "op": "in",
+         "values": [
+          "FR",
+          "DE",
+          "ES"
+         ]
+        }
+       ],
+       "split": [
+        [
+         "fr",
+         0
+        ],
+        [
+         "eu",
+         10000
+        ],
+        [
+         "control",
+         0
+        ]
+       ]
+      },
+      {
+       "id": "everyone",
+       "filters": [],
+       "split": [
+        [
+         "fr",
+         0
+        ],
+        [
+         "eu",
+         0
+        ],
+        [
+         "control",
+         10000
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ "cases": [
+  {
+   "name": "20%: a user in the first 20% gets b",
+   "rules": "rollout_20",
+   "flag": "signup_cta",
+   "unit": "u4",
+   "attributes": {},
+   "expect": {
+    "variant": "b",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 3
+   }
+  },
+  {
+   "name": "20%: a user at 20-30% gets control",
+   "rules": "rollout_20",
+   "flag": "signup_cta",
+   "unit": "u32",
+   "attributes": {},
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 3
+   }
+  },
+  {
+   "name": "30%: the same 20-30% user moves from control to b",
+   "rules": "rollout_30",
+   "flag": "signup_cta",
+   "unit": "u32",
+   "attributes": {},
+   "expect": {
+    "variant": "b",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 4
+   }
+  },
+  {
+   "name": "30%: the first-20% user keeps b",
+   "rules": "rollout_30",
+   "flag": "signup_cta",
+   "unit": "u4",
+   "attributes": {},
+   "expect": {
+    "variant": "b",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 4
+   }
+  },
+  {
+   "name": "30%: a user above 30% stays in control",
+   "rules": "rollout_30",
+   "flag": "signup_cta",
+   "unit": "u0",
+   "attributes": {},
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 4
+   }
+  },
+  {
+   "name": "bucket 0 is b's first",
+   "rules": "rollout_20",
+   "flag": "signup_cta",
+   "unit": "u7947",
+   "attributes": {},
+   "expect": {
+    "variant": "b",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 3
+   }
+  },
+  {
+   "name": "bucket 1999 is b's last at 20%",
+   "rules": "rollout_20",
+   "flag": "signup_cta",
+   "unit": "u3262",
+   "attributes": {},
+   "expect": {
+    "variant": "b",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 3
+   }
+  },
+  {
+   "name": "bucket 2000 is control's first at 20%",
+   "rules": "rollout_20",
+   "flag": "signup_cta",
+   "unit": "u27340",
+   "attributes": {},
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 3
+   }
+  },
+  {
+   "name": "bucket 9999 is control at 20%",
+   "rules": "rollout_20",
+   "flag": "signup_cta",
+   "unit": "u13087",
+   "attributes": {},
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 3
+   }
+  },
+  {
+   "name": "bucket 9999 is b at 100%",
+   "rules": "full",
+   "flag": "signup_cta",
+   "unit": "u13087",
+   "attributes": {},
+   "expect": {
+    "variant": "b",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 3
+   }
+  },
+  {
+   "name": "off serves control even in b's range",
+   "rules": "off",
+   "flag": "signup_cta",
+   "unit": "u4",
+   "attributes": {},
+   "expect": {
+    "variant": "control",
+    "reason": "flag_off",
+    "audience": null,
+    "flag_revision": 5
+   }
+  },
+  {
+   "name": "no file: the code default",
+   "rules": null,
+   "flag": "signup_cta",
+   "unit": "u4",
+   "attributes": {},
+   "expect": {
+    "variant": null,
+    "reason": "no_rules",
+    "audience": null,
+    "flag_revision": null
+   }
+  },
+  {
+   "name": "flag not in the file: the code default",
+   "rules": "rollout_20",
+   "flag": "missing_flag",
+   "unit": "u4",
+   "attributes": {},
+   "expect": {
+    "variant": null,
+    "reason": "unknown_flag",
+    "audience": null,
+    "flag_revision": null
+   }
+  },
+  {
+   "name": "three variants: bucket in [0,3333)",
+   "rules": "three_way",
+   "flag": "paywall_copy",
+   "unit": "u0",
+   "attributes": {},
+   "expect": {
+    "variant": "short",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 1
+   }
+  },
+  {
+   "name": "three variants: bucket in [3333,6666)",
+   "rules": "three_way",
+   "flag": "paywall_copy",
+   "unit": "u2",
+   "attributes": {},
+   "expect": {
+    "variant": "long",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 1
+   }
+  },
+  {
+   "name": "three variants: bucket in [6666,10000)",
+   "rules": "three_way",
+   "flag": "paywall_copy",
+   "unit": "u3",
+   "attributes": {},
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 1
+   }
+  },
+  {
+   "name": "filter platform_ios: matching device",
+   "rules": "f_platform_ios",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_platform_ios",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter platform_ios: other device",
+   "rules": "f_platform_ios",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter app_version_gte: matching device",
+   "rules": "f_app_version_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_app_version_gte",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter app_version_gte: other device",
+   "rules": "f_app_version_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter app_version_lt: matching device",
+   "rules": "f_app_version_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter app_version_lt: other device",
+   "rules": "f_app_version_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_app_version_lt",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter app_version_eq: matching device",
+   "rules": "f_app_version_eq",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_app_version_eq",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter app_version_eq: other device",
+   "rules": "f_app_version_eq",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter app_version_between: matching device",
+   "rules": "f_app_version_between",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_app_version_between",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter app_version_between: other device",
+   "rules": "f_app_version_between",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter os_version_gte: matching device",
+   "rules": "f_os_version_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_os_version_gte",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter os_version_gte: other device",
+   "rules": "f_os_version_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter os_version_lt: matching device",
+   "rules": "f_os_version_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter os_version_lt: other device",
+   "rules": "f_os_version_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_os_version_lt",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter country_in: matching device",
+   "rules": "f_country_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_country_in",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter country_in: other device",
+   "rules": "f_country_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter country_not_in: matching device",
+   "rules": "f_country_not_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_country_not_in",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter country_not_in: other device",
+   "rules": "f_country_not_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter language_in: matching device",
+   "rules": "f_language_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_language_in",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter language_in: other device",
+   "rules": "f_language_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter language_not_in: matching device",
+   "rules": "f_language_not_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_language_not_in",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter language_not_in: other device",
+   "rules": "f_language_not_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter days_lt: matching device",
+   "rules": "f_days_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_days_lt",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter days_lt: other device",
+   "rules": "f_days_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter days_gte: matching device",
+   "rules": "f_days_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter days_gte: other device",
+   "rules": "f_days_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_days_gte",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter signed_in_true: matching device",
+   "rules": "f_signed_in_true",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_signed_in_true",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter signed_in_true: other device",
+   "rules": "f_signed_in_true",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_is: matching device",
+   "rules": "f_custom_is",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_custom_is",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_is: other device",
+   "rules": "f_custom_is",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_in: matching device",
+   "rules": "f_custom_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_custom_in",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_in: other device",
+   "rules": "f_custom_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_lt: matching device",
+   "rules": "f_custom_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_custom_lt",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_lt: other device",
+   "rules": "f_custom_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_gte: matching device",
+   "rules": "f_custom_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_gte: other device",
+   "rules": "f_custom_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_custom_gte",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_is_bool: matching device",
+   "rules": "f_custom_is_bool",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_custom_is_bool",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter custom_is_bool: other device",
+   "rules": "f_custom_is_bool",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter and_fr_new: matching device",
+   "rules": "f_and_fr_new",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "country": "FR",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_and_fr_new",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "filter and_fr_new: other device",
+   "rules": "f_and_fr_new",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "android",
+    "app_version": "1.9.2",
+    "os_version": "14",
+    "country": "US",
+    "language": "en",
+    "days_since_install": 7,
+    "signed_in": false,
+    "custom.plan": "pro",
+    "custom.level": 4,
+    "custom.streak": 3,
+    "custom.beta": false
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "unknown attribute (no country) does not match in",
+   "rules": "f_country_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "platform": "ios",
+    "app_version": "1.17.0",
+    "os_version": "17.2",
+    "language": "fr",
+    "days_since_install": 3,
+    "signed_in": true,
+    "custom.plan": "free",
+    "custom.level": 2,
+    "custom.streak": 1,
+    "custom.beta": true
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "unknown attribute (no country) does not match not_in either",
+   "rules": "f_country_not_in",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {},
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "unknown custom attribute does not match",
+   "rules": "f_custom_is",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {},
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "custom attribute of another type does not match (string vs number)",
+   "rules": "f_custom_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "custom.streak": "1"
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "custom is does not equate true with 1",
+   "rules": "f_custom_is_bool",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "custom.beta": 1
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "version 1.10.0 > 1.9.2",
+   "rules": "f_app_version_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "app_version": "1.10.0"
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_app_version_gte",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "version 1.9.2 < 1.10.0",
+   "rules": "f_app_version_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "app_version": "1.9.2"
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "version 1.10 equals 1.10.0 (missing segments are 0)",
+   "rules": "f_app_version_lt",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "app_version": "1.10.0"
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "version suffix ignored: 1.17-beta.3 eq 1.17",
+   "rules": "f_app_version_eq",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "app_version": "1.17-beta.3"
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_app_version_eq",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "between includes its highest",
+   "rules": "f_app_version_between",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "app_version": "1.17.2"
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_app_version_between",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "between includes its lowest",
+   "rules": "f_app_version_between",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "app_version": "1.16"
+   },
+   "expect": {
+    "variant": "on",
+    "reason": "matched",
+    "audience": "aud_app_version_between",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "between excludes above",
+   "rules": "f_app_version_between",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "app_version": "1.17.3"
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "unreadable version does not match",
+   "rules": "f_app_version_gte",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "app_version": "dev"
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 2
+   }
+  },
+  {
+   "name": "first match: FR takes aud_fr though aud_eu also matches",
+   "rules": "first_match",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "country": "FR"
+   },
+   "expect": {
+    "variant": "fr",
+    "reason": "matched",
+    "audience": "aud_fr",
+    "flag_revision": 7
+   }
+  },
+  {
+   "name": "first match: DE falls to aud_eu",
+   "rules": "first_match",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "country": "DE"
+   },
+   "expect": {
+    "variant": "eu",
+    "reason": "matched",
+    "audience": "aud_eu",
+    "flag_revision": 7
+   }
+  },
+  {
+   "name": "first match: US falls to everyone",
+   "rules": "first_match",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {
+    "country": "US"
+   },
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 7
+   }
+  },
+  {
+   "name": "first match: no country falls to everyone",
+   "rules": "first_match",
+   "flag": "t",
+   "unit": "unit-filters",
+   "attributes": {},
+   "expect": {
+    "variant": "control",
+    "reason": "matched",
+    "audience": "everyone",
+    "flag_revision": 7
+   }
+  }
+ ]
+}

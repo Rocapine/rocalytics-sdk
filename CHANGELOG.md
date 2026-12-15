@@ -8,6 +8,14 @@ Versions before 1.0.0 may include breaking changes in a minor release. Once 1.0.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-15
+### Added
+- `@rocapine/rocalytics-sdk/flags` (new subpath, experimental): feature flags written in Lens. `new RocalyticsFlags(client, { analytics, storage, appState })` fetches the app's rules file from `https://flags.rocapine.io/v1/flags/<app id>` (ETag, the last good file kept in `storage`, a lower revision ignored, over 256 KB refused, refreshed on return to the foreground at most every 5 minutes), evaluates flags on the device (bucket = murmur3_32 of `<salt>/<roca_id>` mod 10000, audiences checked in order) and sends `$exposure` through product analytics once per session per flag and variant. `ready` (with `readyTimeoutMs`, default 2000 ms), synchronous `get(key, default)` (falls back to the default on a JSON type mismatch), `setAttributes`, `onChange` (a flag turned Off applies mid-session), dev `overrides`, and `createUseFlag(React, flags)`. Guide: `docs/site/feature-flags.md`.
+- `docs/flags-rules.schema.json`, the rules file contract between Lens, the edge worker and the SDK, and `test/vectors/flags-vectors.json`, the shared test vectors (expectations from an independent implementation).
+- `RocalyticsClient.flagContext()`: the device facts flags filter on, resolved as soon as the roca id is known.
+- `Analytics.getUserId()`.
+- `docs/event-batch.schema.json` and the event reference document `$exposure` and its properties (no schema change).
+
 ## [0.13.3] - 2026-12-08
 ### Added
 - `docs/site/`: the SDK's guide (Install the SDK, Identify users, Track events, Purchases, Onboarding and paywalls, Event reference), shipped in the package. Lens reads it from the latest published version to build its documentation. The README links to it.

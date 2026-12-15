@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, "..");
 const SITE = path.join(ROOT, "docs", "site");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-const PAGES = ["install", "identify-users", "track-events", "purchases", "onboarding-and-paywalls", "event-reference"];
+const PAGES = ["install", "identify-users", "track-events", "purchases", "onboarding-and-paywalls", "feature-flags", "event-reference"];
 
 interface FrontMatter {
   title?: unknown;
@@ -145,6 +145,7 @@ describe("docs/site: examples are the tested files, verbatim", () => {
     ["install", "examples/client.ts"],
     ["onboarding-and-paywalls", "examples/hand-coded-onboarding.ts"],
     ["onboarding-and-paywalls", "examples/native-paywall.ts"],
+    ["feature-flags", "examples/flags.ts"],
   ])("%s shows %s", (slug, file) => {
     expect(bySlug.get(slug)!.body).toContain("```ts\n" + read(file) + "```");
   });

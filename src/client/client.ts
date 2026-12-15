@@ -36,6 +36,7 @@ import type {
   TrackEventName,
   TrackPurchaseParams,
 } from "./types";
+import type { FlagDeviceContext } from "../flags/contract";
 
 // Every PurchaseType: a value from untyped code that is not one is not sent.
 const PURCHASE_TYPES: readonly PurchaseType[] = ["upsell"];
@@ -138,11 +139,46 @@ export class RocalyticsClient {
   private readonly clock: Clock;
   private readonly report: DiagnosticHandler;
   private attest: AttestTokenManager | null = null;
+  /** Resolves once the roca id is read or minted (or the client went inert), before identify and install. */
+  private readonly identityKnown: Promise<void>;
+  private markIdentityKnown!: () => void;
+  private installTime: Promise<number | null> | null = null;
 
   constructor(private readonly options: RocalyticsClientOptions = {}) {
     this.clock = options.clock ?? systemClock;
     this.report = safeDiagnostics(options.onDiagnostic);
-    this.ready = this.init().catch(() => undefined);
+    this.identityKnown = new Promise((resolve) => (this.markIdentityKnown = resolve));
+    this.ready = this.init()
+      .catch(() => undefined)
+      .finally(() => this.markIdentityKnown());
+  }
+
+  /**
+   * Device facts feature flags filter on (`@rocapine/rocalytics-sdk/flags`). Resolves as soon as
+   * the roca id is known, without waiting for identify or install; null when the client is inert.
+   * Never rejects.
+   */
+  async flagContext(): Promise<FlagDeviceContext | null> {
+    await this.identityKnown;
+    const native = this.native;
+    if (!native || !this.rocaId) return null;
+    try {
+      const app = native.application;
+      this.installTime ??= app
+        .getInstallationTimeAsync()
+        .then((d) => (d instanceof Date && Number.isFinite(d.getTime()) ? d.getTime() : null))
+        .catch(() => null);
+      return {
+        appId: app.applicationId,
+        platform: native.platform.OS,
+        appVersion: app.nativeApplicationVersion,
+        osVersion: native.device.osVersion ?? String(native.platform.Version),
+        locale: intlOptions().locale ?? null,
+        installTime: await this.installTime,
+      };
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -411,6 +447,7 @@ export class RocalyticsClient {
       return;
     }
     this.native = native;
+    this.markIdentityKnown();
     this.attest = this.createAttest(native);
     try {
       if (this.options.identifyOnStart !== false) await this.sendIdentify(await this.deviceIdentifiers(native));

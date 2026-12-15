@@ -60,6 +60,8 @@ export interface Analytics {
   track(name: string, properties?: Record<string, unknown>): void;
   /** The app's own account id, attached to every later event. `null` clears it. */
   setUserId(userId: string | null): void;
+  /** The app's account id set with `setUserId` (or restored from storage), null when signed out. */
+  getUserId(): string | null;
   /** Sets user properties: queued as a `$identify` event. */
   identify(userProperties: Record<string, unknown>): void;
   /** Logout: clears the user id and starts a new session. */
@@ -320,6 +322,10 @@ export function createAnalytics(config: AnalyticsConfig): Analytics {
         enqueue(name, properties && typeof properties === "object" ? { ...properties } : {});
       });
     },
+    getUserId() {
+      return state.userId;
+    },
+
     setUserId(userId) {
       safe(() => {
         state.userId = typeof userId === "string" && userId ? userId : null;

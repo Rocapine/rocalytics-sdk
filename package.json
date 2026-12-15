@@ -1,6 +1,6 @@
 {
   "name": "@rocapine/rocalytics-sdk",
-  "version": "0.13.3",
+  "version": "0.14.0",
   "description": "Headless client SDK for Onboarding Studio: a typed onboarding run tracker for any onboarding, including hand-coded ones, and the Rocalytics client",
   "keywords": [
     "onboarding",
@@ -8,7 +8,8 @@
     "funnel",
     "react-native",
     "headless",
-    "rocalytics"
+    "rocalytics",
+    "feature-flags"
   ],
   "author": "Rocapine",
   "license": "MIT",
@@ -38,6 +39,10 @@
       "types": "./dist/analytics/index.d.ts",
       "default": "./dist/analytics/index.js"
     },
+    "./flags": {
+      "types": "./dist/flags/index.d.ts",
+      "default": "./dist/flags/index.js"
+    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
@@ -56,6 +61,9 @@
       ],
       "analytics": [
         "./dist/analytics/index.d.ts"
+      ],
+      "flags": [
+        "./dist/flags/index.d.ts"
       ]
     }
   },
@@ -68,6 +76,7 @@
     "client",
     "paywall",
     "analytics",
+    "flags",
     "README.md",
     "CHANGELOG.md"
   ],

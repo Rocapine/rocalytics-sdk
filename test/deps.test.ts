@@ -77,6 +77,16 @@ describe("dependencies", () => {
     expect([...new Set(required)].sort()).toEqual(ROCALYTICS_PEERS.filter((name) => name !== "@expo/app-integrity"));
   });
 
+  it("/flags imports nothing but relative paths, and requires nothing", () => {
+    const files = listTs(path.join(ROOT, "src/flags"));
+    expect(files.length).toBeGreaterThan(5);
+    for (const f of files) {
+      for (const spec of specifiers(f, IMPORT)) expect(isRelative(spec), `${path.relative(ROOT, f)} imports "${spec}"`).toBe(true);
+      expect(specifiers(f, REQUIRE), path.relative(ROOT, f)).toEqual([]);
+      expect(fs.readFileSync(f, "utf8"), path.relative(ROOT, f)).not.toMatch(/from "\.\.\/client/);
+    }
+  });
+
   it("the tracking module never imports from /client or a remote-control subpath", () => {
     for (const f of [...listTs(path.join(ROOT, "src/onboarding")), ...listTs(path.join(ROOT, "src/core")), ...listTs(path.join(ROOT, "src/paywall"))]) {
       const text = fs.readFileSync(f, "utf8");
@@ -85,11 +95,11 @@ describe("dependencies", () => {
     }
   });
 
-  it("exports exactly the shipped subpaths: /onboarding, /core, /client, /paywall and /analytics", () => {
-    expect(Object.keys(pkg.exports).sort()).toEqual(["./analytics", "./client", "./core", "./onboarding", "./package.json", "./paywall"]);
-    expect(Object.keys(pkg.typesVersions["*"]).sort()).toEqual(["analytics", "client", "core", "onboarding", "paywall"]);
-    expect(pkg.files).toEqual(expect.arrayContaining(["client", "paywall", "analytics"]));
-    for (const sub of ["client", "paywall", "analytics"]) {
+  it("exports exactly the shipped subpaths: /onboarding, /core, /client, /paywall, /analytics and /flags", () => {
+    expect(Object.keys(pkg.exports).sort()).toEqual(["./analytics", "./client", "./core", "./flags", "./onboarding", "./package.json", "./paywall"]);
+    expect(Object.keys(pkg.typesVersions["*"]).sort()).toEqual(["analytics", "client", "core", "flags", "onboarding", "paywall"]);
+    expect(pkg.files).toEqual(expect.arrayContaining(["client", "paywall", "analytics", "flags"]));
+    for (const sub of ["client", "paywall", "analytics", "flags"]) {
       expect(JSON.parse(fs.readFileSync(path.join(ROOT, `${sub}/package.json`), "utf8"))).toEqual({
         main: `../dist/${sub}/index.js`,
         types: `../dist/${sub}/index.d.ts`,
