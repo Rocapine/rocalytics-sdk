@@ -404,7 +404,7 @@ The client can prove to rocalytics-api that its requests come from the genuine a
 
 ### API
 
-`new RocalyticsClient(options?)`. Every option is for tests or unusual hosts: `modules` (your own native modules, or `null` to run inert), `fetch`, `baseUrl` (attest, onboarding, paywall and demand score; default `https://rocalytics-api.rocapine.io`), `ingestBaseUrl` (`/v1/track` and `/v1/identify`; default `https://in.rocapine.io`, or `<baseUrl>/functions/v1/<name>` when only `baseUrl` is set), `clock`, `onDiagnostic` (default `console.warn`) and `identifyOnStart`. Two are for ad attribution: `installPing` and `attributionBaseUrl`.
+`new RocalyticsClient(options?)`. Every option is for tests or unusual hosts: `modules` (your own native modules, or `null` to run inert), `fetch`, `baseUrl` (attest, onboarding, paywall and demand score; default `https://rocalytics-api.rocapine.io`), `ingestBaseUrl` (host of `/functions/v1/track` and `/functions/v1/identify`; default `https://in.rocapine.io`, or `baseUrl` when only that is set), `clock`, `onDiagnostic` (default `console.warn`) and `identifyOnStart`. Two are for ad attribution: `installPing` and `attributionBaseUrl`.
 
 `trackPurchase`'s `purchaseType` marks a purchase that is not an ordinary one, sent as `properties.purchase_type`. Its one value today is `"upsell"`: a purchase by an existing customer that is revenue but not a new subscription. Omit it for every other purchase; the event is then sent exactly as before. Any other value is a type error, and one passed from untyped code is not sent and is reported as an `unknown-purchase-type` diagnostic.
 
@@ -495,7 +495,7 @@ analytics.identify({ plan: "pro" });            // amplitude.identify(new Identi
 analytics.reset();                              // logout
 ```
 
-- **Endpoint:** `ROCALYTICS_INGEST_URL` (`https://in.rocapine.io/v1/events`, the ingest worker in front of the warehouse ingest) unless `endpoint` or `sink` is passed.
+- **Endpoint:** `ROCALYTICS_INGEST_URL` (`https://in.rocapine.io/v1/batch`, the ingest worker in front of the warehouse ingest) unless `endpoint` or `sink` is passed.
 - **Batching:** 50 events, every 15 s, or on `flush()`; one batch in flight; up to 500 per request.
 - **Delivery:** at least once. A transient failure keeps the batch and retries with backoff (1 s, doubling, capped at 60 s) with the same `event_id`s, which the warehouse deduplicates on. `rejected` drops the batch (diagnostic `rejected`).
 - **Offline:** up to `maxQueue` (1,000) events are kept; beyond it the oldest are dropped (diagnostic `queue-full`).

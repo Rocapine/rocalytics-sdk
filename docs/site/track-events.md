@@ -94,4 +94,4 @@ Names are 1 to 128 characters; a name outside that is dropped and reported as `i
 - **Sessions:** a new session starts after 5 minutes without an event, as in Amplitude React Native. `session_id` is the session's start time in milliseconds. No session start or end event is sent.
 - **Refused for good:** a batch the ingest refuses (an app id not on the allowlist, for example) is dropped and reported as `rejected`.
 
-Batches go to `https://in.rocapine.io/v1/events` (the ingest worker, which hands them to the warehouse ingest). Their shape is the [event batch schema](https://github.com/Rocapine/rocalytics-sdk/blob/main/docs/event-batch.schema.json).
+Batches go to `https://in.rocapine.io/v1/batch` (the ingest worker, which passes them unchanged to the warehouse ingest). Their shape is the [event batch schema](https://github.com/Rocapine/rocalytics-sdk/blob/main/docs/event-batch.schema.json).

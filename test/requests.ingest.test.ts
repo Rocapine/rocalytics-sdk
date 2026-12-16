@@ -9,11 +9,13 @@ import {
 const ctx = { rocaId: "r", applicationId: "com.example.app", platform: "ios" };
 
 describe("ingestUrl: where track and identify go", () => {
-  it("defaults to the ingest worker's public paths", () => {
+  it("defaults to the ingest worker, same paths as Supabase", () => {
     expect(ROCALYTICS_INGEST_BASE).toBe("https://in.rocapine.io");
-    expect(ingestUrl({}, "track")).toBe("https://in.rocapine.io/v1/track");
+    expect(ingestUrl({}, "track")).toBe(
+      "https://in.rocapine.io/functions/v1/track",
+    );
     expect(buildIdentifyRequest(ctx, {}).url).toBe(
-      "https://in.rocapine.io/v1/identify",
+      "https://in.rocapine.io/functions/v1/identify",
     );
     expect(
       buildTrackRequest(ctx, {
@@ -21,7 +23,7 @@ describe("ingestUrl: where track and identify go", () => {
         properties: {},
         deviceContext: null,
       }).url,
-    ).toBe("https://in.rocapine.io/v1/track");
+    ).toBe("https://in.rocapine.io/functions/v1/track");
   });
 
   it("keeps the Supabase path shape when only baseUrl is set (staging, tests)", () => {
@@ -39,6 +41,6 @@ describe("ingestUrl: where track and identify go", () => {
         },
         "track",
       ),
-    ).toBe("https://in.example.dev/v1/track");
+    ).toBe("https://in.example.dev/functions/v1/track");
   });
 });

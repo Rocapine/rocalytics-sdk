@@ -3,9 +3,9 @@ import type { PaywallPresentationSnapshot } from "../paywall/contract";
 
 export const ROCALYTICS_API_BASE = "https://rocalytics-api.rocapine.io";
 /**
- * The ingest worker (Cloudflare, rocalytics-api `ingest/`): `/v1/track` and `/v1/identify` go
- * here, and product analytics batches to `/v1/events`. Attest, onboarding, paywall and demand score
- * stay on `ROCALYTICS_API_BASE`.
+ * The ingest worker (Cloudflare, rocalytics-api `ingest/`), a firewall that forwards paths unchanged:
+ * `/functions/v1/track` and `/functions/v1/identify` go here, and product analytics batches to
+ * `/v1/batch`. Attest, onboarding, paywall and demand score stay on `ROCALYTICS_API_BASE`.
  */
 export const ROCALYTICS_INGEST_BASE = "https://in.rocapine.io";
 /** The attribution worker: the install ping goes here, through Cloudflare like the ad click. */
@@ -20,7 +20,7 @@ export interface RequestContext {
   platform: string;
   /** Defaults to `ROCALYTICS_API_BASE`. */
   baseUrl?: string;
-  /** Host of `/v1/track` and `/v1/identify`. See `ingestUrl`. */
+  /** Host of `/functions/v1/track` and `/functions/v1/identify`. See `ingestUrl`. */
   ingestBaseUrl?: string;
 }
 
@@ -58,14 +58,11 @@ const post = (context: RequestContext, endpoint: string, body?: unknown): Rocaly
 });
 
 /**
- * The URL of `track` or `identify`: `<ingestBaseUrl>/v1/<name>` when an ingest host is set, else
- * `<baseUrl>/functions/v1/<name>` when only `baseUrl` is (a Supabase host: staging, tests), else
- * the ingest worker, `https://in.rocapine.io/v1/<name>`.
+ * The URL of `track` or `identify`, always `<host>/functions/v1/<name>`: the host is `ingestBaseUrl`,
+ * else `baseUrl` when only that is set (a Supabase host: staging, tests), else the ingest worker.
  */
 export function ingestUrl(context: Pick<RequestContext, "baseUrl" | "ingestBaseUrl">, name: "track" | "identify"): string {
-  if (context.ingestBaseUrl) return `${context.ingestBaseUrl}/v1/${name}`;
-  if (context.baseUrl) return `${context.baseUrl}/functions/v1/${name}`;
-  return `${ROCALYTICS_INGEST_BASE}/v1/${name}`;
+  return `${context.ingestBaseUrl ?? context.baseUrl ?? ROCALYTICS_INGEST_BASE}/functions/v1/${name}`;
 }
 
 const ingestPost = (context: RequestContext, name: "track" | "identify", body: unknown): RocalyticsRequest => ({

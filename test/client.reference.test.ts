@@ -13,11 +13,10 @@ import { FakeSecureStore, fakeModules, recordingFetch, stubIntl, type FakeDevice
 // that endpoint is compared there, because those copies omit `locale` from
 // the init identify and the package does not.
 
-// The reference posts track and identify to the API's /functions/v1/<name>; since 0.15 the package
-// sends them to the ingest worker's /v1/<name> (same method, headers and body).
-const INGEST_MOVED = /^https:\/\/rocalytics-api\.rocapine\.io\/functions\/v1\/(track|identify)$/;
-const asSentNow = (url: string) => url.replace(INGEST_MOVED, "https://in.rocapine.io/v1/$1");
-const toPackagePath = (path: string) => path.replace(/^\/functions\/v1\/(track|identify)$/, "/v1/$1");
+// The reference posts track and identify to the API host; since 0.15 the package sends them to the
+// ingest worker's host, same path, method, headers and body.
+const INGEST_MOVED = /^https:\/\/rocalytics-api\.rocapine\.io(\/functions\/v1\/(track|identify))$/;
+const asSentNow = (url: string) => url.replace(INGEST_MOVED, "https://in.rocapine.io$1");
 
 type Step = { call: string; now: string; args?: unknown[] };
 type Scenario = (typeof fixture.scenarios)[number] & { only?: string[]; respond?: Record<string, { status: number; json?: unknown }> };
@@ -44,8 +43,7 @@ describe("the packaged client sends what the reference client sends", () => {
     restoreIntl = stubIntl(device);
     let now = Date.parse(scenario.steps[0].now);
     const store = new FakeSecureStore(scenario.store as Record<string, string>);
-    const respond = scenario.respond && Object.fromEntries(Object.entries(scenario.respond).map(([path, r]) => [toPackagePath(path), r]));
-    const http = recordingFetch(respond);
+    const http = recordingFetch(scenario.respond);
     const console_ = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
     const client = new RocalyticsClient({
       modules: fakeModules(device, store),
@@ -71,8 +69,7 @@ describe("the packaged client sends what the reference client sends", () => {
     }
     await client.ready;
 
-    const only = scenario.only?.map(toPackagePath);
-    const sent = http.requests.filter((r) => !only || only.includes(new URL(r.url).pathname));
+    const sent = http.requests.filter((r) => !scenario.only || scenario.only.includes(new URL(r.url).pathname));
     expect(sent).toEqual(scenario.requests.map((r) => ({ ...r, url: asSentNow(r.url) })));
     expect(returned).toEqual(scenario.returned);
     // Nothing is logged, purchase properties included.

@@ -55,8 +55,8 @@ function fakeIngest(options: { onboarding?: (call: number) => Reply; track?: (ca
     const path = new URL(url).pathname;
     const body = init.body === undefined ? undefined : JSON.parse(init.body);
     order.push(path);
-    if (path === "/v1/identify") return reply({ status: 200, json: {} });
-    if (path === "/v1/track") {
+    if (path === "/functions/v1/identify") return reply({ status: 200, json: {} });
+    if (path === "/functions/v1/track") {
       // The API only checks that the deduplication id starts with `${roca_id}-${name}`,
       // and stores one event per deduplication id.
       if (!String(body.deduplication_id).startsWith(`${init.headers["X-Roca-ID"]}-${body.name}`)) return reply({ status: 400, json: { error: "wrong deduplication_id" } });
@@ -350,7 +350,7 @@ describe("createRocalyticsOnboardingSink", () => {
     const ingest = fakeIngest();
     const result = await createRocalyticsOnboardingSink(clientFor(ingest.fetch)).send(IN_PROGRESS);
     expect(result).toEqual({ outcome: "accepted" });
-    expect(ingest.order).toEqual(["/v1/identify", "/functions/v1/onboarding-response"]);
+    expect(ingest.order).toEqual(["/functions/v1/identify", "/functions/v1/onboarding-response"]);
     expect(ingest.posted).toEqual([toOnboardingRunBody(IN_PROGRESS)]);
   });
 
@@ -394,7 +394,7 @@ describe("completion: the onboarding_completed event", () => {
     expect(ingest.events).toEqual([
       { name: "onboarding_completed", deduplication_id: `${ROCA_ID}-onboarding_completed-${COMPLETED.run_id}`, properties: {}, device_context: expect.any(Object) },
     ]);
-    expect(ingest.order.slice(-2)).toEqual(["/functions/v1/onboarding-response", "/v1/track"]);
+    expect(ingest.order.slice(-2)).toEqual(["/functions/v1/onboarding-response", "/functions/v1/track"]);
   });
 
   it("two completed runs on one device each produce their own stored event", async () => {
@@ -443,7 +443,7 @@ describe("completion: the onboarding_completed event", () => {
     const before = http.requests.length;
     expect(await client.sendOnboardingRun(COMPLETED)).toEqual({ outcome: "accepted" });
     const posts = http.requests.slice(before);
-    expect(posts.map((r) => new URL(r.url).pathname)).toEqual(["/functions/v1/onboarding-response", "/v1/track"]);
+    expect(posts.map((r) => new URL(r.url).pathname)).toEqual(["/functions/v1/onboarding-response", "/functions/v1/track"]);
     expect(posts.every((r) => r.headers["X-Roca-ID"] === OTHER)).toBe(true);
     expect((posts[1].body as { deduplication_id: string }).deduplication_id).toBe(`${OTHER}-onboarding_completed-${COMPLETED.run_id}`);
   });

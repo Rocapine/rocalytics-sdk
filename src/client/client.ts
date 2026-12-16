@@ -73,7 +73,7 @@ export interface RocalyticsClientOptions {
    */
   baseUrl?: string;
   /**
-   * Host of `/v1/track` and `/v1/identify`. Defaults to the ingest worker,
+   * Host of `/functions/v1/track` and `/functions/v1/identify`. Defaults to the ingest worker,
    * `https://in.rocapine.io`, unless `baseUrl` is set alone.
    */
   ingestBaseUrl?: string;
