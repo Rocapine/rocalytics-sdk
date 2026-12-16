@@ -93,20 +93,20 @@ describe("the install event", () => {
     const store = new FakeSecureStore();
     const { client, http } = start(store);
     await client.ready;
-    expect(http.paths()).toEqual(["/functions/v1/identify", "/functions/v1/track"]);
+    expect(http.paths()).toEqual(["/v1/identify", "/v1/track"]);
     expect((http.requests[1].body as { name: string }).name).toBe("install");
     expect(store.map.get("rocadata-install-tracked")).toBe("true");
 
     const again = start(store);
     await again.client.ready;
-    expect(again.http.paths()).toEqual(["/functions/v1/identify"]);
+    expect(again.http.paths()).toEqual(["/v1/identify"]);
   });
 
   it.each(["rocadata-install-tracked", "rocadata-install-tracked-4"])("does not fire again on a device holding %s", async (key) => {
     const store = new FakeSecureStore({ [KEY]: ROCA_ID, [key]: "true" });
     const { client, http } = start(store);
     await client.ready;
-    expect(http.paths()).toEqual(["/functions/v1/identify"]);
+    expect(http.paths()).toEqual(["/v1/identify"]);
     expect(store.writes).toEqual([]);
   });
 
@@ -115,7 +115,7 @@ describe("the install event", () => {
     store.failReads.add("rocadata-install-tracked-4");
     const { client, http } = start(store);
     await client.ready;
-    expect(http.paths()).toEqual(["/functions/v1/identify"]);
+    expect(http.paths()).toEqual(["/v1/identify"]);
     expect(client.rocaId).toBe(ROCA_ID); // the id is fine; only the install event is skipped
   });
 });
@@ -139,8 +139,8 @@ describe("installPing", () => {
     const { client, http, diagnostics } = startWithPing(store);
     await client.ready;
     expect(http.requests.map((r) => r.url)).toEqual([
-      "https://rocalytics-api.rocapine.io/functions/v1/identify",
-      "https://rocalytics-api.rocapine.io/functions/v1/track",
+      "https://in.rocapine.io/v1/identify",
+      "https://in.rocapine.io/v1/track",
       "https://track.rocapi.ne/install",
     ]);
     expect(http.requests[2]).toEqual({
@@ -153,7 +153,7 @@ describe("installPing", () => {
 
     const again = startWithPing(store);
     await again.client.ready;
-    expect(again.http.paths()).toEqual(["/functions/v1/identify"]);
+    expect(again.http.paths()).toEqual(["/v1/identify"]);
   });
 
   it("on: attributionBaseUrl moves the ping", async () => {
@@ -166,15 +166,15 @@ describe("installPing", () => {
     const store = new FakeSecureStore();
     const { client, http, diagnostics } = startWithPing(store, { "/install": { status: 503 } });
     await client.ready;
-    expect(http.paths()).toEqual(["/functions/v1/identify", "/functions/v1/track", "/install"]);
+    expect(http.paths()).toEqual(["/v1/identify", "/v1/track", "/install"]);
     expect(diagnostics).toEqual([{ code: "install-ping-failed", message: "[ROCALYTICS] install-ping failed: 503" }]);
     expect(store.map.get("rocadata-install-tracked")).toBe("true");
   });
 
   it("on: no ping when the install event itself fails", async () => {
-    const { client, http } = startWithPing(new FakeSecureStore(), { "/functions/v1/track": { status: 500 } });
+    const { client, http } = startWithPing(new FakeSecureStore(), { "/v1/track": { status: 500 } });
     await client.ready;
-    expect(http.paths()).toEqual(["/functions/v1/identify", "/functions/v1/track"]);
+    expect(http.paths()).toEqual(["/v1/identify", "/v1/track"]);
   });
 });
 
@@ -183,7 +183,7 @@ describe("identifyOnStart", () => {
     const store = new FakeSecureStore();
     const { client, http } = start(store, IOS, options);
     await client.ready;
-    expect(http.paths()).toEqual(["/functions/v1/identify", "/functions/v1/track"]);
+    expect(http.paths()).toEqual(["/v1/identify", "/v1/track"]);
     expect(http.requests[0].body).toEqual({ idfv: IOS.idfv, locale: IOS.locale });
   });
 
@@ -192,7 +192,7 @@ describe("identifyOnStart", () => {
     const { client, http, diagnostics } = start(store, IOS, { identifyOnStart: false });
     await client.ready;
     expect(client.rocaId).toBe(ROCA_ID);
-    expect(http.paths()).toEqual(["/functions/v1/track"]);
+    expect(http.paths()).toEqual(["/v1/track"]);
     expect((http.requests[0].body as { name: string }).name).toBe("install");
     expect(diagnostics).toEqual([]);
 
@@ -210,7 +210,7 @@ describe("identifyOnStart", () => {
     const diagnostics: Diagnostic[] = [];
     const client = new RocalyticsClient({ modules, fetch: http.fetch, onDiagnostic: (d) => diagnostics.push(d), identifyOnStart: false, installPing: false });
     await client.ready;
-    expect(http.paths()).toEqual(["/functions/v1/track"]);
+    expect(http.paths()).toEqual(["/v1/track"]);
     expect(diagnostics).toEqual([]);
   });
 
@@ -218,7 +218,7 @@ describe("identifyOnStart", () => {
     const store = new FakeSecureStore({ [KEY]: ROCA_ID, "rocadata-install-tracked": "true" });
     const { client, http } = start(store, IOS, { identifyOnStart: false });
     await client.identify({ user_id: "u", locale: "fr" });
-    expect(http.paths()).toEqual(["/functions/v1/identify"]);
+    expect(http.paths()).toEqual(["/v1/identify"]);
     expect(http.requests[0].body).toEqual({ user_id: "u", locale: "fr" });
   });
 });
@@ -237,7 +237,7 @@ describe("adoptRocaId", () => {
     ]);
     expect(client.rocaId).toBe(OTHER_ID);
     const last = http.requests[http.requests.length - 1];
-    expect(new URL(last.url).pathname).toBe("/functions/v1/identify");
+    expect(new URL(last.url).pathname).toBe("/v1/identify");
     expect(last.headers["X-Roca-ID"]).toBe(OTHER_ID);
     expect(last.body).toEqual({ idfv: IOS.idfv, locale: IOS.locale });
     expect(diagnostics).toEqual([]);
@@ -263,7 +263,7 @@ describe("adoptRocaId", () => {
     const { client, http } = start(store);
     await client.ready;
     expect(client.rocaId).toBe(OTHER_ID);
-    expect(http.paths()).toEqual(["/functions/v1/identify"]);
+    expect(http.paths()).toEqual(["/v1/identify"]);
     expect(http.requests.every((r) => r.headers["X-Roca-ID"] === OTHER_ID)).toBe(true);
   });
 
@@ -338,7 +338,7 @@ describe("adoptRocaId", () => {
 
   it("a failed identify rejects but the id stays adopted", async () => {
     const store = returning();
-    const http = recordingFetch({ "/functions/v1/identify": { status: 503 } });
+    const http = recordingFetch({ "/v1/identify": { status: 503 } });
     const client = new RocalyticsClient({ modules: fakeModules(IOS, store), fetch: http.fetch, onDiagnostic: () => {}, installPing: false });
     await client.ready;
     await expect(client.adoptRocaId(OTHER_ID)).rejects.toThrow("[ROCALYTICS] identify failed: 503");
@@ -394,7 +394,7 @@ describe("an inert client", () => {
 
   it("reports a failed init (such as identify failing) without rejecting ready", async () => {
     const store = new FakeSecureStore();
-    const http = recordingFetch({ "/functions/v1/identify": { status: 503 } });
+    const http = recordingFetch({ "/v1/identify": { status: 503 } });
     const diagnostics: Diagnostic[] = [];
     const client = new RocalyticsClient({ modules: fakeModules(IOS, store), fetch: http.fetch, onDiagnostic: (d) => diagnostics.push(d) });
     await expect(client.ready).resolves.toBeUndefined();
@@ -434,7 +434,7 @@ describe("trackPurchase", () => {
       const bodies: string[] = [];
       const http = recordingFetch();
       const fetch: FetchLike = async (url, init) => {
-        if (new URL(url).pathname === "/functions/v1/track") bodies.push(init.body ?? "");
+        if (new URL(url).pathname === "/v1/track") bodies.push(init.body ?? "");
         return http.fetch(url, init);
       };
       const store = new FakeSecureStore({ [KEY]: ROCA_ID, "rocadata-install-tracked": "true" });

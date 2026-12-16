@@ -239,6 +239,6 @@ describe("analytics endpoint", () => {
       g.fetch = prev;
     }
     expect(calls).toEqual([ROCALYTICS_INGEST_URL]);
-    expect(ROCALYTICS_INGEST_URL).toBe("https://ingest.rocapi.ne/v1/batch");
+    expect(ROCALYTICS_INGEST_URL).toBe("https://in.rocapine.io/v1/events");
   });
 });

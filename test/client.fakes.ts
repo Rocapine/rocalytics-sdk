@@ -128,7 +128,7 @@ export function recordingFetch(
     const captured = { url, method: init.method, headers: init.headers, body: init.body === undefined ? null : JSON.parse(init.body) };
     requests.push(captured);
     const path = new URL(url).pathname;
-    const r = (await handle?.(path, captured)) ?? respond[path] ?? { status: path === "/functions/v1/identify" ? 200 : 204 };
+    const r = (await handle?.(path, captured)) ?? respond[path] ?? { status: path === "/v1/identify" ? 200 : 204 };
     return { ok: r.status >= 200 && r.status < 300, status: r.status, json: async () => r.json ?? {} };
   };
   return { fetch, requests, paths: () => requests.map((r) => new URL(r.url).pathname) };

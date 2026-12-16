@@ -29,6 +29,8 @@ void _batchFits;
 
 const NEW_ROCA_ID = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 const API = "/functions/v1/";
+/** track and identify go to the ingest worker (in.rocapine.io/v1/<name>) since 0.15. */
+const ING = "/v1/";
 const isAttest = (r: CapturedRequest) => new URL(r.url).pathname.startsWith(`${API}attest`);
 const auth = (r: CapturedRequest) => r.headers.Authorization;
 
@@ -113,7 +115,8 @@ describe("RocalyticsClient attestation", () => {
     expect(await client.sendOnboardingRun(RUN)).toEqual({ outcome: "accepted" });
     await client.sendPaywallPresentation(PRESENTATION);
     const paths = api().map((r) => new URL(r.url).pathname);
-    for (const p of ["identify", "track", "onboarding-response", "demand-score", "paywall-presentations"]) expect(paths).toContain(`${API}${p}`);
+    for (const p of ["identify", "track"]) expect(paths).toContain(`${ING}${p}`);
+    for (const p of ["onboarding-response", "demand-score", "paywall-presentations"]) expect(paths).toContain(`${API}${p}`);
     const bearer = `Bearer ${attestJwt(ROCA_ID, 1)}`;
     for (const r of api().filter((r) => !r.url.endsWith("/install"))) expect(auth(r)).toBe(bearer);
     // One challenge, one proof, one POST for all of them.
@@ -136,7 +139,7 @@ describe("RocalyticsClient attestation", () => {
     const ping = api().filter((r) => r.url === "https://track.rocapi.ne/install");
     expect(ping).toHaveLength(1);
     expect(auth(ping[0]!)).toBeUndefined();
-    expect(api().filter((r) => r.url.endsWith(`${API}track`)).every((r) => auth(r) !== undefined)).toBe(true);
+    expect(api().filter((r) => r.url.endsWith(`${ING}track`)).every((r) => auth(r) !== undefined)).toBe(true);
   });
 
   it("getToken null (module present, attestation failing) → identify goes out at waitMs, install at INSTALL_ATTEST_WAIT_MS, both without the header", async () => {
@@ -149,13 +152,13 @@ describe("RocalyticsClient attestation", () => {
     await time.advance(499);
     expect(api()).toEqual([]);
     await time.advance(1);
-    expect(api().map((r) => new URL(r.url).pathname)).toEqual([`${API}identify`]);
+    expect(api().map((r) => new URL(r.url).pathname)).toEqual([`${ING}identify`]);
     // install waits for the attestation identify gave up on, up to INSTALL_ATTEST_WAIT_MS
     await time.advance(INSTALL_ATTEST_WAIT_MS - 1);
     expect(api()).toHaveLength(1);
     await time.advance(1);
     await client.ready;
-    expect(api().map((r) => new URL(r.url).pathname)).toEqual([`${API}identify`, `${API}track`]);
+    expect(api().map((r) => new URL(r.url).pathname)).toEqual([`${ING}identify`, `${ING}track`]);
     expect(api().every((r) => auth(r) === undefined)).toBe(true);
   });
 
@@ -166,7 +169,7 @@ describe("RocalyticsClient attestation", () => {
       options: { clock: time.clock, timers: time.timers, attest: { waitMs: 500 }, installPing: false },
     });
     await time.advance(500);
-    expect(api().map((r) => new URL(r.url).pathname)).toEqual([`${API}identify`]);
+    expect(api().map((r) => new URL(r.url).pathname)).toEqual([`${ING}identify`]);
     expect(auth(api()[0]!)).toBeUndefined();
     await time.advance(1500);
     await client.ready;
@@ -180,11 +183,11 @@ describe("RocalyticsClient attestation", () => {
     const landsAt = INSTALL_ATTEST_WAIT_MS + 5000; // after install gave up, before the flight's deadline
     const { client, api } = setup({
       api: { challenge: () => new Promise((resolve) => time.timers.setTimeout(() => resolve({ status: 200, json: { challenge: "c".repeat(43), expires_at: 1 } }), landsAt)) },
-      respond: (path, r) => (path === `${API}track` && !auth(r) ? { status: 401, json: { error: "attestation_required" } } : undefined),
+      respond: (path, r) => (path === `${ING}track` && !auth(r) ? { status: 401, json: { error: "attestation_required" } } : undefined),
       options: { clock: time.clock, timers: time.timers, attest: { waitMs: 500 }, installPing: false },
     });
     await time.advance(INSTALL_ATTEST_WAIT_MS + 500);
-    const tracks = () => api().filter((r) => r.url.endsWith(`${API}track`));
+    const tracks = () => api().filter((r) => r.url.endsWith(`${ING}track`));
     expect(tracks()).toHaveLength(1);
     expect(auth(tracks()[0]!)).toBeUndefined();
     await time.advance(landsAt);
@@ -200,21 +203,21 @@ describe("RocalyticsClient attestation", () => {
     const never = new Promise<never>(() => {});
     const { client, api } = setup({
       api: { challenge: () => never },
-      respond: (path, r) => (path === `${API}track` && !auth(r) ? { status: 401, json: { error: "attestation_required" } } : undefined),
+      respond: (path, r) => (path === `${ING}track` && !auth(r) ? { status: 401, json: { error: "attestation_required" } } : undefined),
       options: { clock: time.clock, timers: time.timers, attest: { waitMs: 500 }, installPing: false },
     });
     await time.advance(INSTALL_ATTEST_WAIT_MS * 3);
     await client.ready;
-    expect(api().filter((r) => r.url.endsWith(`${API}track`))).toHaveLength(1);
+    expect(api().filter((r) => r.url.endsWith(`${ING}track`))).toHaveLength(1);
     expect(await store.getItemAsync(INSTALL_TRACKED_KEY)).toBeNull();
   });
 
   it("any other 4xx, or a 401 to a request that carried the token → no second send", async () => {
     for (const reply of [{ status: 401, json: { error: "token_invalid" } }, { status: 403, json: { error: "token_mismatch" } }]) {
-      const { client, api } = setup({ respond: (path) => (path === `${API}track` ? reply : undefined), options: { installPing: false } });
+      const { client, api } = setup({ respond: (path) => (path === `${ING}track` ? reply : undefined), options: { installPing: false } });
       await client.ready;
       await expect(client.track("purchase")).rejects.toThrow(String(reply.status));
-      expect(api().filter((r) => r.url.endsWith(`${API}track`))).toHaveLength(2); // the install, then the purchase: one send each
+      expect(api().filter((r) => r.url.endsWith(`${ING}track`))).toHaveLength(2); // the install, then the purchase: one send each
     }
   });
 
@@ -266,7 +269,7 @@ describe("RocalyticsClient attestation", () => {
     await withNumber.client.ready;
     expect(attest.calls).toContain("prepare:123456");
     expect(withNumber.attestCalls()[1]!.body).toMatchObject({ kind: "android_integrity", integrity_token: "INT" });
-    expect(withNumber.api().filter((r) => r.url.endsWith(`${API}identify`)).map(auth)).toEqual([`Bearer ${attestJwt(ROCA_ID, 1)}`]);
+    expect(withNumber.api().filter((r) => r.url.endsWith(`${ING}identify`)).map(auth)).toEqual([`Bearer ${attestJwt(ROCA_ID, 1)}`]);
   });
 
   it("adoptRocaId → the next track carries no header or a token for the new roca id, never the old one", async () => {
@@ -383,6 +386,6 @@ describe("RocalyticsClient attestation", () => {
     await relaunch.client.ready;
     await relaunch.client.track("purchase");
     expect(relaunch.attestCalls()).toEqual([]);
-    expect(relaunch.api().filter((r) => r.url.endsWith(`${API}track`)).map(auth)).toEqual([`Bearer ${attestJwt(ROCA_ID, 1)}`]);
+    expect(relaunch.api().filter((r) => r.url.endsWith(`${ING}track`)).map(auth)).toEqual([`Bearer ${attestJwt(ROCA_ID, 1)}`]);
   });
 });

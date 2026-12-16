@@ -7,6 +7,10 @@ The format follows Keep a Changelog, and the project follows Semantic Versioning
 Versions before 1.0.0 may include breaking changes in a minor release. Once 1.0.0 is released, the entries before it may be truncated from this file.
 
 ## [Unreleased]
+### Changed
+- Events go through the ingest worker on `https://in.rocapine.io` (Cloudflare) instead of straight to each backend: `track` and `identify` to `/v1/track` and `/v1/identify` (were `https://rocalytics-api.rocapine.io/functions/v1/<name>`), product analytics batches to `/v1/events` (`ROCALYTICS_INGEST_URL`, was `https://ingest.rocapi.ne/v1/batch`). Same methods, headers and bodies. Attest, onboarding, paywall and demand score stay on `rocalytics-api.rocapine.io`.
+### Added
+- `RocalyticsClient` option `ingestBaseUrl`, the host of `/v1/track` and `/v1/identify`. A `baseUrl` set alone (a Supabase host: staging, tests) keeps sending them to `<baseUrl>/functions/v1/<name>`, as before.
 
 ## [0.14.1] - 2026-12-15
 ### Fixed

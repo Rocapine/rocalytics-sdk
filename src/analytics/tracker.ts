@@ -8,7 +8,7 @@ import { LIBRARY_VERSION } from "../version";
 import type { AnalyticsPlatform, EventBatch, WireEvent } from "./contract";
 
 /** The warehouse ingest (Rocapine/rocalytics-warehouse services/event-ingest). */
-export const ROCALYTICS_INGEST_URL = "https://ingest.rocapi.ne/v1/batch";
+export const ROCALYTICS_INGEST_URL = "https://in.rocapine.io/v1/events";
 
 export interface AnalyticsContext {
   appVersion?: string | null;
