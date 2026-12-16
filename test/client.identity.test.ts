@@ -139,8 +139,8 @@ describe("installPing", () => {
     const { client, http, diagnostics } = startWithPing(store);
     await client.ready;
     expect(http.requests.map((r) => r.url)).toEqual([
-      "https://rocalytics-api.rocapine.io/functions/v1/identify",
-      "https://rocalytics-api.rocapine.io/functions/v1/track",
+      "https://in.rocapine.io/functions/v1/identify",
+      "https://in.rocapine.io/functions/v1/track",
       "https://track.rocapi.ne/install",
     ]);
     expect(http.requests[2]).toEqual({

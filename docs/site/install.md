@@ -108,7 +108,7 @@ The warehouse ingest only accepts batches from allowlisted app ids, and refuses 
 
 ```sh
 for id in com.example.app com.example.app.android; do
-  curl -s -X POST https://ingest.rocapi.ne/v1/batch -H 'content-type: application/json' -d "{\"app_id\":\"$id\"}"; echo "  <- $id"
+  curl -s -X POST https://in.rocapine.io/v1/batch -H 'content-type: application/json' -d "{\"app_id\":\"$id\"}"; echo "  <- $id"
 done
 ```
 

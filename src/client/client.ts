@@ -66,8 +66,17 @@ export interface RocalyticsClientOptions {
   modules?: RocalyticsModules | null;
   /** Defaults to the global `fetch`, read on each request. */
   fetch?: FetchLike;
-  /** Defaults to `https://rocalytics-api.rocapine.io`. */
+  /**
+   * Host of attest, onboarding, paywall and demand score. Defaults to
+   * `https://rocalytics-api.rocapine.io`. Set alone (a Supabase host), it also
+   * receives `/functions/v1/track` and `/functions/v1/identify`, as before 0.15.
+   */
   baseUrl?: string;
+  /**
+   * Host of `/functions/v1/track` and `/functions/v1/identify`. Defaults to the ingest worker,
+   * `https://in.rocapine.io`, unless `baseUrl` is set alone.
+   */
+  ingestBaseUrl?: string;
   clock?: Clock;
   /** Receives why the client went inert, or why its start-up failed. Default: `console.warn`. */
   onDiagnostic?: DiagnosticHandler;
@@ -613,6 +622,7 @@ export class RocalyticsClient {
       applicationId: this.native?.application.applicationId ?? null,
       platform: this.native?.platform.OS ?? "unknown",
       baseUrl: this.options.baseUrl,
+      ingestBaseUrl: this.options.ingestBaseUrl,
     };
   }
 

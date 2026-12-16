@@ -13,6 +13,11 @@ import { FakeSecureStore, fakeModules, recordingFetch, stubIntl, type FakeDevice
 // that endpoint is compared there, because those copies omit `locale` from
 // the init identify and the package does not.
 
+// The reference posts track and identify to the API host; since 0.15 the package sends them to the
+// ingest worker's host, same path, method, headers and body.
+const INGEST_MOVED = /^https:\/\/rocalytics-api\.rocapine\.io(\/functions\/v1\/(track|identify))$/;
+const asSentNow = (url: string) => url.replace(INGEST_MOVED, "https://in.rocapine.io$1");
+
 type Step = { call: string; now: string; args?: unknown[] };
 type Scenario = (typeof fixture.scenarios)[number] & { only?: string[]; respond?: Record<string, { status: number; json?: unknown }> };
 
@@ -65,7 +70,7 @@ describe("the packaged client sends what the reference client sends", () => {
     await client.ready;
 
     const sent = http.requests.filter((r) => !scenario.only || scenario.only.includes(new URL(r.url).pathname));
-    expect(sent).toEqual(scenario.requests);
+    expect(sent).toEqual(scenario.requests.map((r) => ({ ...r, url: asSentNow(r.url) })));
     expect(returned).toEqual(scenario.returned);
     // Nothing is logged, purchase properties included.
     for (const spy of console_) {

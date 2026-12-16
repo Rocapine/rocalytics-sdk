@@ -2,6 +2,12 @@ import type { DemandScoreSignals, IdentifyParams, OnboardingResponsePayload, Onb
 import type { PaywallPresentationSnapshot } from "../paywall/contract";
 
 export const ROCALYTICS_API_BASE = "https://rocalytics-api.rocapine.io";
+/**
+ * The ingest worker (Cloudflare, rocalytics-api `ingest/`), a firewall that forwards paths unchanged:
+ * `/functions/v1/track` and `/functions/v1/identify` go here, and product analytics batches to
+ * `/v1/batch`. Attest, onboarding, paywall and demand score stay on `ROCALYTICS_API_BASE`.
+ */
+export const ROCALYTICS_INGEST_BASE = "https://in.rocapine.io";
 /** The attribution worker: the install ping goes here, through Cloudflare like the ad click. */
 export const ROCALYTICS_ATTRIBUTION_BASE = "https://track.rocapi.ne";
 
@@ -14,6 +20,8 @@ export interface RequestContext {
   platform: string;
   /** Defaults to `ROCALYTICS_API_BASE`. */
   baseUrl?: string;
+  /** Host of `/functions/v1/track` and `/functions/v1/identify`. See `ingestUrl`. */
+  ingestBaseUrl?: string;
 }
 
 /** A request, ready to hand to `fetch(url, init)`. */
@@ -50,6 +58,19 @@ const post = (context: RequestContext, endpoint: string, body?: unknown): Rocaly
 });
 
 /**
+ * The URL of `track` or `identify`, always `<host>/functions/v1/<name>`: the host is `ingestBaseUrl`,
+ * else `baseUrl` when only that is set (a Supabase host: staging, tests), else the ingest worker.
+ */
+export function ingestUrl(context: Pick<RequestContext, "baseUrl" | "ingestBaseUrl">, name: "track" | "identify"): string {
+  return `${context.ingestBaseUrl ?? context.baseUrl ?? ROCALYTICS_INGEST_BASE}/functions/v1/${name}`;
+}
+
+const ingestPost = (context: RequestContext, name: "track" | "identify", body: unknown): RocalyticsRequest => ({
+  url: ingestUrl(context, name),
+  init: { method: "POST", headers: rocalyticsHeaders(context), body: JSON.stringify(body) },
+});
+
+/**
  * The attribution worker's `/install`: no body, only the identity headers. It
  * lets the worker see the install's IP on the same network path and IP family
  * as the ad click, which the API above (IPv4 only) cannot.
@@ -60,7 +81,7 @@ export function buildInstallPingRequest(context: RequestContext, attributionBase
 
 /** `/identify`. The payload is sent as given: drop null identifiers first (the client does). */
 export function buildIdentifyRequest(context: RequestContext, payload: Partial<IdentifyParams>): RocalyticsRequest {
-  return post(context, "identify", payload);
+  return ingestPost(context, "identify", payload);
 }
 
 export interface TrackRequestInput {
@@ -75,7 +96,7 @@ export interface TrackRequestInput {
 
 /** `/track`. */
 export function buildTrackRequest(context: RequestContext, input: TrackRequestInput): RocalyticsRequest {
-  return post(context, "track", {
+  return ingestPost(context, "track", {
     name: input.name,
     deduplication_id: input.deduplicationId ?? `${context.rocaId}-${input.name}`,
     properties: input.properties,
