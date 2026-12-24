@@ -1,4 +1,5 @@
 import type { WireRunContext } from "../core/context";
+import { readSplit, type SplitInfo } from "../core/split";
 import { hasBadText, utf8ByteLength } from "../core/text";
 import { toTimestamp } from "../core/time";
 import type { PaywallPresentationSnapshot, PresentationOutcome, PresentationPaywall, PresentationProvider, PresentationSurface, PresentationTransaction } from "./contract";
@@ -43,6 +44,15 @@ export function validateInfo(info: unknown): string[] {
   return errors;
 }
 
+/** The Studio split `info` names, or why it is left out of the snapshot. Never a reason to refuse the start. */
+export function splitOf(info: PaywallPresentationInfo): { split?: SplitInfo; problem?: string } {
+  const read = readSplit(info);
+  if (read.split && (info.provider ?? "studio") !== "studio") {
+    return { problem: `a split belongs to a Studio-served paywall, not to provider ${info.provider}` };
+  }
+  return read;
+}
+
 export interface PresentationState {
   readonly id: string;
   seq: number;
@@ -72,6 +82,13 @@ export function createState(info: PaywallPresentationInfo, presentationId: strin
   if (info.placement !== undefined) paywall.placement = info.placement;
   if (info.externalPaywallId !== undefined) paywall.external_paywall_id = info.externalPaywallId;
   if (info.providerName !== undefined) paywall.provider_name = info.providerName;
+  // v1.2: last, and only when the Studio's answer carried them.
+  const { split } = splitOf(info);
+  if (split) {
+    if (split.splitId !== undefined) paywall.split_id = split.splitId;
+    if (split.splitRevision !== undefined) paywall.split_revision = split.splitRevision;
+    paywall.assignment = split.assignment;
+  }
   return {
     id: presentationId,
     seq: 0,

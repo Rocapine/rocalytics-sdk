@@ -20,6 +20,9 @@ export type PresentationFromSchema = {
     placement?: string;
     external_paywall_id?: string;
     provider_name?: string;
+    split_id?: string;
+    split_revision?: number;
+    assignment?: "split" | "single" | "no_id";
   };
   surface: "present" | "paywall_step" | "placement";
   provider?: "studio" | "external" | "native";

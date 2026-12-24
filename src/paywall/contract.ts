@@ -1,4 +1,4 @@
-// Paywall presentation contract v1.1 (schema_version 1): the payload types.
+// Paywall presentation contract v1.2 (schema_version 1): the payload types.
 // Normative text: docs/paywall-presentation-contract.md. src/paywall/contract.ts
 // is this file, byte for byte, except its import line (test/paywall-docs.test.ts).
 import type { RunContext, Timestamp } from "../onboarding/contract";
@@ -8,6 +8,9 @@ export type PresentationOutcomeStatus = "purchased" | "dismissed" | "cancelled" 
 export type PresentationSurface = "present" | "paywall_step" | "placement";
 /** Who served the paywall. Absent means "studio". */
 export type PresentationProvider = "studio" | "external" | "native";
+
+/** v1.2. How the Studio picked the paywall it served. Only "split" is an exposure to a split. */
+export type PresentationAssignment = "split" | "single" | "no_id";
 
 export interface PresentationPaywall {
   /** The moment's key: what the host passed to `present()`. Required when the provider is "studio". */
@@ -27,6 +30,12 @@ export interface PresentationPaywall {
   external_paywall_id?: string;
   /** Free text naming the paywall service. */
   provider_name?: string;
+  /** v1.2. The Studio split the paywall was served from. Goes with split_revision; required when assignment is "split". */
+  split_id?: string;
+  /** v1.2. The split's revision at the time: which shares were in force. */
+  split_revision?: number;
+  /** v1.2. Only for a paywall the Studio served. Absent when its answer carried none. */
+  assignment?: PresentationAssignment;
 }
 
 export interface PresentationTransaction {

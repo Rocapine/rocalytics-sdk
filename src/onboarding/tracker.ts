@@ -779,12 +779,13 @@ export function createOnboardingRunTracker(config: TrackerConfig): OnboardingRun
         }
         if (persistedCurrent) sendAbandoned(persistedCurrent);
         persistedCurrent = null;
-        const { onboarding, studio, manifest, properties } = valid.value;
+        const { onboarding, studio, serving, manifest, properties } = valid.value;
         const state: RunState = {
           runId: mintRunId(),
           lastSeq: 0,
           onboarding,
           ...(studio ? { studio } : {}),
+          ...(serving ? { serving } : {}),
           context: context.context,
           manifest,
           ...(properties ? { properties } : {}),

@@ -46,6 +46,17 @@ export interface PaywallPresentationInfo {
   externalPaywallId?: string;
   /** Free text naming the paywall service, 1 to 32 UTF-8 bytes. */
   providerName?: string;
+  /**
+   * Contract v1.2. The Studio split the paywall was served from, its revision,
+   * and how the paywall was picked: `split` (drawn by the split), `single` (one
+   * candidate, nothing to draw) or `no_id` (no id to draw on). Pass the served
+   * catalog entry's values; null and undefined both mean absent. `split` needs
+   * `splitId` and `splitRevision`. Studio-served paywalls only. A bad value is
+   * left out with a warning, and the presentation is still sent.
+   */
+  splitId?: string | null;
+  splitRevision?: number | null;
+  assignment?: "split" | "single" | "no_id" | null;
 }
 
 export interface PaywallTransactionInfo {
