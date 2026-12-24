@@ -1,5 +1,6 @@
 import type { DemandScoreSignals, IdentifyParams, OnboardingResponsePayload, OnboardingRunRequestBody } from "./types";
 import type { PaywallPresentationSnapshot } from "../paywall/contract";
+import type { OnboardingEventsBatch } from "../onboarding/events";
 
 export const ROCALYTICS_API_BASE = "https://rocalytics-api.rocapine.io";
 /**
@@ -103,6 +104,20 @@ export function buildTrackRequest(context: RequestContext, input: TrackRequestIn
     device_context: input.deviceContext,
     ...(input.customEvent ? { custom_event: true } : {}),
   });
+}
+
+/**
+ * `POST <ingest>/v2/onboarding`: a run as typed events (docs/onboarding-events.schema.json),
+ * for a run the Studio served under API version 2 or 2_dual. On `ingestBaseUrl`, else the
+ * ingest worker: never on a `baseUrl` set alone, a Supabase host, which has no such route.
+ * Only `Content-Type`: the identity is in the body, and the ingest's CORS allows no other
+ * header, so a web build's preflight would fail on the `X-Roca-*` ones.
+ */
+export function buildOnboardingEventsRequest(context: Pick<RequestContext, "ingestBaseUrl">, batch: OnboardingEventsBatch): RocalyticsRequest {
+  return {
+    url: `${context.ingestBaseUrl ?? ROCALYTICS_INGEST_BASE}/v2/onboarding`,
+    init: { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(batch) },
+  };
 }
 
 /** `/onboarding-response`: a pre-v1 payload, or a run body (`toOnboardingRunBody`). */

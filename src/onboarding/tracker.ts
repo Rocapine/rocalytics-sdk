@@ -15,6 +15,7 @@ import {
   enter,
   exit,
   floorMs,
+  metaOf,
   restore,
   setProperties as setPropertiesOn,
   toSnapshot,
@@ -444,7 +445,7 @@ export function createOnboardingRunTracker(config: TrackerConfig): OnboardingRun
   function sendAbandoned(state: RunState) {
     if (!state.dirty || state.steps.length === 0) return;
     const seq = state.lastSeq + 1;
-    stageAndSend(state.runId, { seq, body: toSnapshot(state, seq, Math.max(clock.now(), floorMs(state))) }, false);
+    stageAndSend(state.runId, { seq, body: toSnapshot(state, seq, Math.max(clock.now(), floorMs(state))), ...metaOf(state) }, false);
   }
 
   const persistTimeoutMs = config.persistTimeoutMs ?? 1000;
@@ -660,7 +661,7 @@ export function createOnboardingRunTracker(config: TrackerConfig): OnboardingRun
         lastActiveAt: this.state.status === "in_progress" ? now : this.state.lastActiveAt,
         dirty: false,
       };
-      stageAndSend(this.state.runId, { seq, body }, flush);
+      stageAndSend(this.state.runId, { seq, body, ...metaOf(this.state) }, flush);
     }
 
     /** A change waiting on the debounce is sent now. */

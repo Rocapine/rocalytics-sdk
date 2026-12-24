@@ -1,4 +1,5 @@
-import type { SinkResult, Sink } from "../core/sink";
+import type { SendMeta, SinkResult, Sink } from "../core/sink";
+import type { OnboardingEventsApiVersion, StudioDraw } from "../onboarding/events";
 import type { Answer, OnboardingRunSnapshot } from "../onboarding/contract";
 import type { RocalyticsClient } from "./client";
 import type { OnboardingMetadata, OnboardingResponsePayload, OnboardingRunRequestBody, OnboardingStepAnswers } from "./types";
@@ -128,7 +129,9 @@ export function rocalyticsOutcome(status: number, body?: unknown): SinkResult {
 /**
  * A sink for the onboarding run tracker (`@rocapine/rocalytics-sdk/onboarding`)
  * that delivers each snapshot to Rocalytics through `client`, as a run body:
- * the v1 snapshot plus the pre-v1 keys (see `toOnboardingRunBody`).
+ * the v1 snapshot plus the pre-v1 keys (see `toOnboardingRunBody`). A run the
+ * Studio served under API version 2 goes to `/v2/onboarding` as typed events
+ * instead, and one served under 2_dual to both (`routesOf`).
  *
  * Once a completed snapshot is accepted, the sink also sends the
  * `onboarding_completed` event, which is where consumers of the pre-v1 data
@@ -146,5 +149,50 @@ export function rocalyticsOutcome(status: number, body?: unknown): SinkResult {
  * Its `destination` is the client's `onboardingRunDestination`.
  */
 export function createRocalyticsOnboardingSink(client: RocalyticsClient): Sink<OnboardingRunSnapshot> {
-  return { destination: client.onboardingRunDestination, send: (snapshot) => client.sendOnboardingRun(snapshot) };
+  return { destination: client.onboardingRunDestination, send: (snapshot, meta) => client.sendOnboardingRun(snapshot, meta) };
+}
+
+/** What a run sent to `/v2/onboarding` carries beside its events. */
+export interface V2Route {
+  apiVersion: OnboardingEventsApiVersion;
+  draw: StudioDraw;
+}
+
+/**
+ * Where a run's snapshots go, from how the Studio served it (the tracker's
+ * `meta.serving`, fixed when the run started, so a run keeps its version):
+ *
+ * - no `apiVersion`, or `1`: `/onboarding-response` only, as before 2.
+ * - `2_dual`: both, `/onboarding-response` and `/v2/onboarding`.
+ * - `2`: `/v2/onboarding` only.
+ *
+ * A malformed `meta` reads as version 1, which every Studio version accepts.
+ */
+export function routesOf(meta: SendMeta | undefined): { v1: boolean; v2: V2Route | null } {
+  const serving = meta && typeof meta.serving === "object" && meta.serving !== null ? (meta.serving as Record<string, unknown>) : {};
+  const apiVersion = serving.apiVersion;
+  if (apiVersion !== "2" && apiVersion !== "2_dual") return { v1: true, v2: null };
+  const draw: StudioDraw = {
+    splitId: typeof serving.splitId === "string" ? serving.splitId : null,
+    splitRevision: typeof serving.splitRevision === "number" ? serving.splitRevision : null,
+    assignment: serving.assignment === "split" || serving.assignment === "single" || serving.assignment === "no_id" ? serving.assignment : null,
+  };
+  return { v1: apiVersion === "2_dual", v2: { apiVersion, draw } };
+}
+
+/**
+ * One outcome for a send that went to one endpoint or two. Transient if either
+ * is (the tracker resends both, which each endpoint takes as a repeat), else
+ * rejected if either is (the reason says which), else accepted.
+ */
+export function combineRouteResults(v1: SinkResult | null, v2: SinkResult | null): SinkResult {
+  const sent = [v1 && { name: "/onboarding-response", r: v1 }, v2 && { name: "/v2/onboarding", r: v2 }].filter(
+    (x): x is { name: string; r: SinkResult } => !!x,
+  );
+  if (sent.length === 1) return sent[0].r;
+  const transient = sent.find((x) => x.r.outcome === "transient");
+  if (transient) return { outcome: "transient", reason: `${transient.name}: ${transient.r.reason ?? "no answer"}` };
+  const rejected = sent.find((x) => x.r.outcome === "rejected");
+  if (rejected) return { outcome: "rejected", reason: `${rejected.name}${rejected.r.reason ? `: ${rejected.r.reason}` : ""}` };
+  return { outcome: "accepted" };
 }

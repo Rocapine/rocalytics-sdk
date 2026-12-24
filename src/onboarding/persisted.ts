@@ -55,15 +55,32 @@ export function isRunState(v: unknown): v is RunState {
   );
 }
 
+/** Whether a stored `serving` (how the Studio served a run) is well formed. */
+function servingOk(serving: unknown): boolean {
+  if (!isObj(serving)) return false;
+  const { split, problem } = readSplit(serving);
+  const versionOk = serving.apiVersion === undefined || isApiVersion(serving.apiVersion);
+  return !problem && versionOk && (!!split || serving.apiVersion !== undefined);
+}
+
 /** `run` with its `serving` checked: a malformed one is dropped, and the run kept. */
 function checkServing(run: RunState, problems: string[]): RunState {
-  if (run.serving === undefined) return run;
-  const { serving, ...rest } = run;
-  const raw: Obj = isObj(serving) ? serving : {};
-  const { split, problem } = readSplit(raw);
-  const versionOk = raw.apiVersion === undefined || isApiVersion(raw.apiVersion);
-  if (isObj(serving) && !problem && versionOk && (split || raw.apiVersion !== undefined)) return run;
+  if (run.serving === undefined || servingOk(run.serving)) return run;
+  const { serving: _dropped, ...rest } = run;
   problems.push("how the stored run was served is malformed");
+  return rest;
+}
+
+/**
+ * `item` with its `meta` checked: only `{ serving }`, well formed, is kept. A
+ * malformed one is dropped and the snapshot kept, so it goes to the v1
+ * endpoint, which every Studio version accepts.
+ */
+function checkMeta(runId: string, item: Outbound<OnboardingRunSnapshot>, problems: string[]): Outbound<OnboardingRunSnapshot> {
+  if (item.meta === undefined) return item;
+  const { meta, ...rest } = item;
+  if (isObj(meta) && Object.keys(meta).length === 1 && servingOk(meta.serving)) return item;
+  problems.push(`how the stored snapshot of run "${runId}" was served is malformed`);
   return rest;
 }
 
@@ -120,7 +137,7 @@ export function parsePersisted(raw: unknown): {
   const outboxes: [string, Outbound<OnboardingRunSnapshot>][] = [];
   if (isObj(raw.outboxes)) {
     for (const [runId, item] of Object.entries(raw.outboxes)) {
-      if (isOutbound(runId, item)) outboxes.push([runId, repairText(item, repaired, `the stored snapshot of run "${runId}"`)]);
+      if (isOutbound(runId, item)) outboxes.push([runId, repairText(checkMeta(runId, item, problems), repaired, `the stored snapshot of run "${runId}"`)]);
       else problems.push(`the stored snapshot of run "${runId}" is malformed`);
     }
   } else if (raw.outboxes !== undefined) {

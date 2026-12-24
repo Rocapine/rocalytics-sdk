@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rocalytics-sdk:onboarding-events:1",
+  "title": "Onboarding events batch, schema_version 1",
+  "description": "POST body of the warehouse ingest's /v2/onboarding (Rocapine/rocalytics-warehouse services/event-ingest), sent by the onboarding tracker when the Studio project's API version is 2 or 2_dual. Each send carries every event the run's latest snapshot implies, with deterministic event ids, so a resend replaces and a lost send heals at the next one. The ingest answers 2xx (accepted) or {\"outcome\":\"rejected\"} (dropped for good); anything else is transient and the same batch is sent again. Normative text: onboarding-events-contract.md. The schema is closed: an unknown field is an error.",
+  "type": "object",
+  "required": ["schema_version", "app_id", "platform", "roca_id", "sent_at", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "app_id": {
+      "description": "Bundle id / package name. Must be an app the ingest knows.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "platform": { "enum": ["ios", "android", "web"] },
+    "roca_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "sent_at": { "$ref": "#/$defs/timestamp" },
+    "library_version": { "$ref": "#/$defs/shortText" },
+    "api_version": {
+      "description": "The Studio project's API version this run started with.",
+      "enum": ["2", "2_dual"]
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/runStarted" },
+          { "$ref": "#/$defs/stepViewed" },
+          { "$ref": "#/$defs/answered" },
+          { "$ref": "#/$defs/completed" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "description": "RFC 3339 in UTC with exactly three fractional digits and a Z suffix, as in the onboarding run contract.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "nullableKey": {
+      "anyOf": [{ "$ref": "#/$defs/key" }, { "type": "null" }]
+    },
+    "link": {
+      "anyOf": [
+        { "type": "string", "minLength": 1, "maxLength": 128 },
+        { "type": "null" }
+      ]
+    },
+    "shortText": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "nullableShortText": {
+      "anyOf": [{ "$ref": "#/$defs/shortText" }, { "type": "null" }]
+    },
+    "runId": {
+      "description": "The run's id: the client-minted lowercase UUID of the run contract.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "ord": {
+      "description": "Position of the step entry in the run, from 0, in the order the entries happened.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 499
+    },
+    "runStarted": {
+      "description": "One per run. event_id is the run_id.",
+      "type": "object",
+      "required": [
+        "event_id", "type", "run_id", "started_at",
+        "onboarding_key", "onboarding_version", "variant_key",
+        "studio_onboarding_id", "studio_deployment_id", "studio_audience_id", "studio_variant_key",
+        "split_id", "split_revision", "assignment",
+        "app_version", "build", "os_version", "locale", "timezone",
+        "manifest", "properties"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "#/$defs/runId" },
+        "type": { "const": "onboarding_run_started" },
+        "run_id": { "$ref": "#/$defs/runId" },
+        "started_at": { "$ref": "#/$defs/timestamp" },
+        "onboarding_key": { "$ref": "#/$defs/key" },
+        "onboarding_version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:+-]{0,63}$"
+        },
+        "variant_key": { "$ref": "#/$defs/nullableKey" },
+        "studio_onboarding_id": { "$ref": "#/$defs/link" },
+        "studio_deployment_id": { "$ref": "#/$defs/link" },
+        "studio_audience_id": { "$ref": "#/$defs/link" },
+        "studio_variant_key": { "$ref": "#/$defs/link" },
+        "split_id": { "$ref": "#/$defs/link" },
+        "split_revision": {
+          "anyOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }]
+        },
+        "assignment": {
+          "description": "How the Studio picked the variant: drawn in a split, the audience's single arm, or no id to draw with.",
+          "enum": ["split", "single", "no_id", null]
+        },
+        "app_version": { "$ref": "#/$defs/shortText" },
+        "build": { "$ref": "#/$defs/nullableShortText" },
+        "os_version": { "$ref": "#/$defs/nullableShortText" },
+        "locale": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
+          "maxLength": 35
+        },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "manifest": {
+          "description": "Every step the flow can show, in flow order, as in the run contract's manifest.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": ["step_key"],
+            "additionalProperties": false,
+            "properties": {
+              "step_key": { "$ref": "#/$defs/key" },
+              "slot": { "$ref": "#/$defs/key" }
+            }
+          }
+        },
+        "properties": {
+          "description": "The run's custom properties, as in the run contract. An empty object when it has none.",
+          "type": "object",
+          "maxProperties": 20,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+          "additionalProperties": {
+            "anyOf": [
+              { "type": "string", "maxLength": 256 },
+              { "type": "number" },
+              { "type": "boolean" },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    },
+    "stepViewed": {
+      "description": "One per step entry. event_id is <run_id>:s<ord>. Resent with exited_at once the user leaves the step.",
+      "type": "object",
+      "required": ["event_id", "type", "run_id", "ord", "step_key", "slot", "entered_at", "exited_at"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:s[0-9]{1,3}$"
+        },
+        "type": { "const": "onboarding_step_viewed" },
+        "run_id": { "$ref": "#/$defs/runId" },
+        "ord": { "$ref": "#/$defs/ord" },
+        "step_key": { "$ref": "#/$defs/key" },
+        "slot": { "$ref": "#/$defs/nullableKey" },
+        "entered_at": { "$ref": "#/$defs/timestamp" },
+        "exited_at": {
+          "anyOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+        }
+      }
+    },
+    "answered": {
+      "description": "One per answer of a step entry, for single, multi and numeric answers. Text answers are never sent. event_id is <run_id>:a<ord>:<question_key>.",
+      "type": "object",
+      "required": ["event_id", "type", "run_id", "ord", "step_key", "question_key", "kind", "value", "unit"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:a[0-9]{1,3}:[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+        },
+        "type": { "const": "onboarding_answered" },
+        "run_id": { "$ref": "#/$defs/runId" },
+        "ord": { "$ref": "#/$defs/ord" },
+        "step_key": { "$ref": "#/$defs/key" },
+        "question_key": { "$ref": "#/$defs/key" },
+        "kind": { "enum": ["single", "multi", "numeric"] },
+        "value": {
+          "anyOf": [
+            { "$ref": "#/$defs/key" },
+            { "type": "array", "maxItems": 50, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } },
+            { "type": "number" }
+          ]
+        },
+        "unit": { "$ref": "#/$defs/nullableKey" }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "single" } } }, "then": { "properties": { "value": { "$ref": "#/$defs/key" }, "unit": { "type": "null" } } } },
+        { "if": { "properties": { "kind": { "const": "multi" } } }, "then": { "properties": { "value": { "type": "array" }, "unit": { "type": "null" } } } },
+        { "if": { "properties": { "kind": { "const": "numeric" } } }, "then": { "properties": { "value": { "type": "number" } } } }
+      ]
+    },
+    "completed": {
+      "description": "One per completed run. event_id is <run_id>:c.",
+      "type": "object",
+      "required": ["event_id", "type", "run_id", "completed_at", "steps_seen", "truncated"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:c$"
+        },
+        "type": { "const": "onboarding_completed" },
+        "run_id": { "$ref": "#/$defs/runId" },
+        "completed_at": { "$ref": "#/$defs/timestamp" },
+        "steps_seen": {
+          "description": "Number of step entries in the run.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "truncated": { "type": "boolean" }
+      }
+    }
+  }
+}

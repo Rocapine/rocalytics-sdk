@@ -1,9 +1,11 @@
 import { DEFAULT_ATTEST_WAIT_MS, INSTALL_ATTEST_WAIT_MS, createAttestTokenManager, type AttestBinding, type AttestTokenManager } from "../core/attest";
 import { safeDiagnostics, type DiagnosticHandler } from "../core/diagnostics";
-import type { SinkResult } from "../core/sink";
+import type { SendMeta, SinkResult } from "../core/sink";
 import { systemClock, systemTimers, type Clock, type Timers } from "../core/time";
 import { secureStoreStorage, toAttestProvider } from "./attestProvider";
 import type { OnboardingRunSnapshot } from "../onboarding/contract";
+import { toOnboardingEventsBatch } from "../onboarding/events";
+import { combineRouteResults, routesOf, type V2Route } from "./onboardingSink";
 import type { PaywallPresentationSnapshot } from "../paywall/contract";
 import { paywallIngestOutcome } from "./paywallSink";
 import { loadExpoModules, type RocalyticsModules } from "./native";
@@ -12,6 +14,7 @@ import {
   buildDemandScoreRequest,
   buildIdentifyRequest,
   buildInstallPingRequest,
+  buildOnboardingEventsRequest,
   buildOnboardingResponseRequest,
   buildPaywallPresentationRequest,
   buildTrackRequest,
@@ -431,8 +434,11 @@ export class RocalyticsClient {
   }
 
   /**
-   * Delivers one onboarding run snapshot as a run body (`toOnboardingRunBody`),
-   * then, for an accepted completed snapshot, sends `onboarding_completed`
+   * Delivers one onboarding run snapshot where its Studio API version says
+   * (`routesOf`, from the tracker's `meta.serving`): as a run body
+   * (`toOnboardingRunBody`) to `/onboarding-response` for version 1 or none, as
+   * typed events (`toOnboardingEventsBatch`) to `<ingestBaseUrl>/v2/onboarding`
+   * for version 2, and both for 2_dual. Then, for an accepted completed snapshot, sends `onboarding_completed`
    * once per run. Its deduplication id is run-scoped,
    * `${rocaId}-onboarding_completed-${run_id}` (the API only requires the
    * `${rocaId}-${name}` prefix), so each completed run on a device counts
@@ -440,17 +446,18 @@ export class RocalyticsClient {
    * completion event makes the send transient, so a retry sends it. This is
    * the send of `createRocalyticsOnboardingSink`; it never throws.
    */
-  async sendOnboardingRun(snapshot: OnboardingRunSnapshot): Promise<SinkResult> {
+  async sendOnboardingRun(snapshot: OnboardingRunSnapshot, meta?: SendMeta): Promise<SinkResult> {
     await this.started();
     if (!this.rocaId) return { outcome: "transient", reason: "the Rocalytics client is inert" };
     const fetch = this.fetchFn();
     if (!fetch) return { outcome: "transient", reason: "no fetch available" };
     try {
-      let request = buildOnboardingResponseRequest(this.context(), toOnboardingRunBody(snapshot));
-      if (this.attest) request = await this.authorize(request);
-      const response = await fetch(request.url, request.init);
-      const body = response.ok ? undefined : await response.json().catch(() => undefined);
-      const result = rocalyticsOutcome(response.status, body);
+      const routes = routesOf(meta);
+      const results = await Promise.all([
+        routes.v1 ? this.sendOnboardingRunV1(fetch, snapshot) : null,
+        routes.v2 ? this.sendOnboardingEvents(fetch, snapshot, routes.v2) : null,
+      ]);
+      const result = combineRouteResults(results[0], results[1]);
       if (result.outcome === "accepted" && snapshot.status === "completed" && !this.completionSent.has(snapshot.run_id)) {
         await this.sendTrack("onboarding_completed", {}, `${this.rocaId}-onboarding_completed-${snapshot.run_id}`);
         this.completionSent.add(snapshot.run_id);
@@ -459,6 +466,29 @@ export class RocalyticsClient {
     } catch (error) {
       return { outcome: "transient", reason: String(error) };
     }
+  }
+
+  /** The run body to `/onboarding-response` (API version 1, and 2_dual). Throws on a network failure. */
+  private async sendOnboardingRunV1(fetch: FetchLike, snapshot: OnboardingRunSnapshot): Promise<SinkResult> {
+    let request = buildOnboardingResponseRequest(this.context(), toOnboardingRunBody(snapshot));
+    if (this.attest) request = await this.authorize(request);
+    const response = await fetch(request.url, request.init);
+    const body = response.ok ? undefined : await response.json().catch(() => undefined);
+    return rocalyticsOutcome(response.status, body);
+  }
+
+  /**
+   * The run as typed events to `/v2/onboarding` (API version 2, and 2_dual). Every event the
+   * snapshot implies, so a lost send is healed by the next. Throws on a network failure.
+   */
+  private async sendOnboardingEvents(fetch: FetchLike, snapshot: OnboardingRunSnapshot, v2: V2Route): Promise<SinkResult> {
+    const context = this.context();
+    if (!context.applicationId) return { outcome: "rejected", reason: "/v2/onboarding needs the app's bundle id or package name" };
+    const batch = toOnboardingEventsBatch(snapshot, { appId: context.applicationId, rocaId: context.rocaId, apiVersion: v2.apiVersion }, v2.draw);
+    const request = buildOnboardingEventsRequest(context, batch);
+    const response = await fetch(request.url, request.init);
+    const body = await response.json().catch(() => undefined);
+    return rocalyticsOutcome(response.status, body);
   }
 
   // --- internals --------------------------------------------------------------
