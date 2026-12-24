@@ -28,7 +28,7 @@ import { rocalytics } from "./rocalytics"; // the module that creates the client
 export const analytics = createAnalytics({
   appId: Application.applicationId!, // bundle id / package name: must be allowlisted
   platform: Platform.OS === "ios" ? "ios" : "android",
-  rocaId: () => rocalytics.rocaId, // events tracked before it resolves are kept
+  rocaId: () => rocalytics.rocaId, // events tracked before it resolves are kept (with storage, about a minute per launch)
   headers: (batch) => rocalytics.attestHeaders(batch), // optional: the attestation token
   context: () => ({
     appVersion: Application.nativeApplicationVersion,

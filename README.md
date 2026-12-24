@@ -415,7 +415,7 @@ The client can prove to rocalytics-api that its requests come from the genuine a
 | Member | |
 |---|---|
 | `ready` | Resolves once the client has started, or has gone inert. Never rejects. |
-| `rocaId` | The device's id. Null before `ready`, and when inert. |
+| `rocaId` | The device's id. Null before `ready`, and when inert. When the stored id cannot be read at launch (iOS, app launched in the background while the phone is locked), it is read again on a timer and by every method call, so `rocaId` can be set after `ready`: read it when you need it. |
 | `track(name, properties?)`, `trackEvent(...)` | An analytics event: `install`, `onboarding_completed`, `purchase`, `subscription_started` or `trial_started`. |
 | `trackPurchase(params)` | `purchase`, deduplicated per original transaction. `{ isTrial, value, currency, originalTransactionIdentifier, productId?, product?, transaction?, redemptionResult?, purchaseType? }`. |
 | `identify(identifiers)` | Attaches identifiers (`user_id`, `revenue_cat_id`, `adjust_attribution`, ...) to the identity. |
