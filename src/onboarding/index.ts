@@ -10,6 +10,20 @@ export type { AnswerInput, ManifestInput, OnboardingInput, StartOptions, StudioI
 export { MAX_ENTRIES, RECORDING_BUDGET } from "./state";
 export { LIBRARY_VERSION } from "../version";
 
+// The same runs as typed events (docs/onboarding-events.schema.json), for the warehouse's /v2/onboarding.
+export { toOnboardingEvents, toOnboardingEventsBatch } from "./events";
+export type {
+  OnboardingAnsweredEvent,
+  OnboardingCompletedEvent,
+  OnboardingEvent,
+  OnboardingEventsApiVersion,
+  OnboardingEventsBatch,
+  OnboardingRunStartedEvent,
+  OnboardingStepViewedEvent,
+  StudioAssignment,
+  StudioDraw,
+} from "./events";
+
 // Transport and environment pieces a host needs to configure the tracker.
 export { createHttpSink } from "../core/httpSink";
 export type { HttpSinkOptions } from "../core/httpSink";
