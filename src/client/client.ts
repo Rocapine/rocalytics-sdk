@@ -53,6 +53,10 @@ export const INSTALL_TRACKED_KEY = "rocadata-install-tracked";
 /** A second install key one copied client used. Holding it also counts as "install already sent". */
 export const LEGACY_INSTALL_TRACKED_KEYS = ["rocadata-install-tracked-4"];
 
+// Delays between reads of a stored id that cannot be read; the last one repeats. Under the
+// analytics flush interval (15 s), so an id readable again after an unlock is known by the next flush.
+const IDENTITY_RETRY_MS = [1_000, 2_000, 4_000, 8_000, 10_000];
+
 // What adoptRocaId accepts. Case-insensitive: the id comes from outside the SDK.
 const ROCA_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -128,13 +132,21 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
  * and every method resolves without sending anything, except
  * `getDemandScore`, which rejects because it has no value to return.
  *
+ * A stored id that cannot be read is read again, on a timer and by every
+ * method call: iOS refuses the read while the phone is locked, which is when
+ * it may launch an app in the background. Once it is read, `rocaId` is set
+ * and the rest of start-up (identify, install) runs.
+ *
  * A method whose request gets a non-2xx answer rejects with
  * `[ROCALYTICS] <endpoint> failed: <status>`. No request, response or
  * purchase property is ever logged; only start-up problems are reported, to
  * `onDiagnostic` (default `console.warn`).
  */
 export class RocalyticsClient {
-  /** The device's id, once `ready` resolves. Null while starting, and when inert. */
+  /**
+   * The device's id, once `ready` resolves. Null while starting, and when inert. Read it when it
+   * is needed instead of keeping a copy: it can be set after `ready`, once a failed read succeeds.
+   */
   rocaId: string | null = null;
   /** Resolves once the client has started, or has gone inert. Never rejects. */
   readonly ready: Promise<void>;
@@ -152,6 +164,12 @@ export class RocalyticsClient {
   private readonly identityKnown: Promise<void>;
   private markIdentityKnown!: () => void;
   private installTime: Promise<number | null> | null = null;
+  /** The modules, while the stored id could not be read; null once it is, or when there are none. */
+  private unread: RocalyticsModules | null = null;
+  /** The retry in flight: the read and, when it succeeds, the rest of start-up. */
+  private recovery: Promise<void> | null = null;
+  private retries = 0;
+  private retryTimer: unknown = null;
 
   constructor(private readonly options: RocalyticsClientOptions = {}) {
     this.clock = options.clock ?? systemClock;
@@ -241,7 +259,7 @@ export class RocalyticsClient {
   /** `attestHeaders` without its time bound. */
   private async batchHeaders(batch?: AttestBatch): Promise<Record<string, string>> {
     try {
-      await this.ready;
+      await this.started();
       const binding = await this.binding();
       if (!binding || binding.roca_id !== this.rocaId) return {};
       if (batch) {
@@ -256,7 +274,7 @@ export class RocalyticsClient {
 
   /** Sends one paywall presentation snapshot. The send of `createRocalyticsPaywallSink`; it never throws. */
   async sendPaywallPresentation(snapshot: PaywallPresentationSnapshot): Promise<SinkResult> {
-    await this.ready;
+    await this.started();
     if (!this.rocaId) return { outcome: "transient", reason: "the Rocalytics client is inert" };
     const fetch = this.fetchFn();
     if (!fetch) return { outcome: "transient", reason: "no fetch available" };
@@ -273,7 +291,7 @@ export class RocalyticsClient {
 
   /** Sends a named analytics event. */
   async track(name: TrackEventName, properties?: Record<string, unknown>): Promise<void> {
-    await this.ready;
+    await this.started();
     if (!this.rocaId) return;
     await this.sendTrack(name, properties || {});
   }
@@ -291,14 +309,14 @@ export class RocalyticsClient {
    * say) to keep each occurrence of a recurring event distinct.
    */
   async trackCustomEvent(name: string, properties?: Record<string, unknown>, dedupSuffix?: string): Promise<void> {
-    await this.ready;
+    await this.started();
     if (!this.rocaId) return;
     await this.sendTrack(name, properties || {}, `${this.rocaId}-${name}${dedupSuffix ? `-${dedupSuffix}` : ""}`, true);
   }
 
   /** Sends `purchase`, deduplicated per original transaction. */
   async trackPurchase(params: TrackPurchaseParams): Promise<void> {
-    await this.ready;
+    await this.started();
     if (!this.rocaId) return;
     const { isTrial, value, currency, originalTransactionIdentifier, product, transaction, redemptionResult, purchaseType } = params;
     const productIdentifier = (product as { productIdentifier?: unknown } | undefined)?.productIdentifier;
@@ -324,7 +342,7 @@ export class RocalyticsClient {
 
   /** Attaches identifiers to the device's identity. Null and undefined values are dropped. */
   async identify(identifiers: IdentifyParams): Promise<void> {
-    await this.ready;
+    await this.started();
     if (!this.rocaId) return;
     await this.sendIdentify(identifiers);
   }
@@ -343,7 +361,7 @@ export class RocalyticsClient {
    * it before calls that must carry the new one.
    */
   async adoptRocaId(id: string): Promise<void> {
-    await this.ready;
+    await this.started();
     const native = this.native;
     if (!this.rocaId || !native) return;
     if (typeof id !== "string" || !ROCA_ID_PATTERN.test(id)) {
@@ -379,7 +397,7 @@ export class RocalyticsClient {
    * sent before.
    */
   async trackOnboarding(stepId: string, answers?: OnboardingStepAnswers, metadata?: OnboardingMetadata): Promise<void> {
-    await this.ready;
+    await this.started();
     if (!this.rocaId) return;
     if (metadata) this.onboardingMetadata = { ...this.onboardingMetadata, ...metadata };
     const now = new Date(this.clock.now()).toISOString();
@@ -406,7 +424,7 @@ export class RocalyticsClient {
    * the identity, and computes the score from it.
    */
   async getDemandScore(signals?: DemandScoreSignals): Promise<DemandScoreResult> {
-    await this.ready;
+    await this.started();
     if (!this.rocaId) throw new Error("[ROCALYTICS] demand-score unavailable: client failed to initialize");
     const response = await this.send(buildDemandScoreRequest(this.context(), signals), "demand-score");
     return (await response.json()) as DemandScoreResult;
@@ -423,7 +441,7 @@ export class RocalyticsClient {
    * the send of `createRocalyticsOnboardingSink`; it never throws.
    */
   async sendOnboardingRun(snapshot: OnboardingRunSnapshot): Promise<SinkResult> {
-    await this.ready;
+    await this.started();
     if (!this.rocaId) return { outcome: "transient", reason: "the Rocalytics client is inert" };
     const fetch = this.fetchFn();
     if (!fetch) return { outcome: "transient", reason: "no fetch available" };
@@ -448,13 +466,69 @@ export class RocalyticsClient {
   private async init(): Promise<void> {
     const native = this.loadModules();
     if (!native) return;
-    const store = native.secureStore;
     try {
       this.rocaId = await this.readOrMintRocaId(native);
     } catch (error) {
-      this.report({ code: "identity-unavailable", message: `the stored roca id could not be read, so none is minted: ${message(error)}` });
+      this.report({ code: "identity-unavailable", message: `the stored roca id could not be read, so none is minted; it will be read again: ${message(error)}` });
+      this.unread = native;
+      this.scheduleRetry();
       return;
     }
+    await this.startUp(native);
+  }
+
+  /** `ready`, plus one more read of the stored id when it could not be read so far. Never rejects. */
+  private async started(): Promise<void> {
+    await this.ready;
+    await this.recover();
+  }
+
+  /** Reads the stored id again and finishes start-up. One at a time; does nothing once the id is known. Never rejects. */
+  private recover(): Promise<void> {
+    if (this.recovery) return this.recovery;
+    const native = this.unread;
+    if (!native) return Promise.resolve();
+    this.clearRetry();
+    this.recovery = (async () => {
+      try {
+        this.rocaId = await this.readOrMintRocaId(native);
+      } catch {
+        return; // reported by the first read
+      }
+      this.unread = null;
+      await this.startUp(native);
+    })()
+      .catch(() => undefined)
+      .finally(() => {
+        this.recovery = null;
+        if (this.unread) this.scheduleRetry();
+      });
+    return this.recovery;
+  }
+
+  private scheduleRetry(): void {
+    this.clearRetry();
+    const delay = IDENTITY_RETRY_MS[Math.min(this.retries++, IDENTITY_RETRY_MS.length - 1)];
+    try {
+      this.retryTimer = (this.options.timers ?? systemTimers).setTimeout(() => void this.recover(), delay);
+    } catch {
+      // no timer: the next method call reads it
+    }
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer === null) return;
+    try {
+      (this.options.timers ?? systemTimers).clearTimeout(this.retryTimer);
+    } catch {
+      // nothing to clear
+    }
+    this.retryTimer = null;
+  }
+
+  /** Start-up once the roca id is known: attestation, identify, the install event. Never rejects. */
+  private async startUp(native: RocalyticsModules): Promise<void> {
+    const store = native.secureStore;
     this.native = native;
     this.markIdentityKnown();
     this.attest = this.createAttest(native);

@@ -27,8 +27,8 @@ export interface AnalyticsConfig {
   headers?: (batch: EventBatch) => Record<string, string> | Promise<Record<string, string>>;
   /**
    * The device's `roca_id`, e.g. `() => client.rocaId`. Read when an event is
-   * tracked and again at send, so events tracked before it resolves are kept
-   * and sent with it.
+   * tracked and again at send. With `storage`, events without an id wait for it:
+   * about a minute of running time per launch, then they are sent without one.
    */
   rocaId?: () => string | null | undefined | Promise<string | null | undefined>;
   /** App and device facts, read for every event. */
@@ -83,6 +83,8 @@ interface Persisted {
 const MAX_BATCH = 500;
 const MAX_NAME = 128;
 const ATTEMPT_TIMEOUT_MS = 30_000;
+/** How long, counted in flush intervals, events wait for a `roca_id` that reads null. */
+const ID_WAIT_MS = 60_000;
 
 /**
  * Product analytics events, batched to the warehouse ingest.
@@ -126,6 +128,8 @@ export function createAnalytics(config: AnalyticsConfig): Analytics {
   let retryTimer: unknown = null;
   let tickTimer: unknown = null;
   let disposed = false;
+  let waitingForId = false; // the last flush kept events back for want of a roca_id
+  let idWaitedMs = 0; // counted in ticks, not clock time: an app suspended in the background is not waiting
   let loaded = false;
   let sessionTouched = false; // reset called before the stored state loaded
   let saveQueued = false;
@@ -225,16 +229,15 @@ export function createAnalytics(config: AnalyticsConfig): Analytics {
     if (tickTimer !== null || disposed) return;
     tickTimer = timers.setTimeout(() => {
       tickTimer = null;
+      if (waitingForId) idWaitedMs += intervalMs;
       if (state.queue.length) void flush();
     }, intervalMs);
   };
 
   const sendOnce = async (): Promise<boolean> => {
     await ready;
-    const batch = state.queue.slice(0, MAX_BATCH);
-    if (!batch.length) return false;
     let rocaId: string | null = null;
-    if (batch.some((e) => !e.roca_id)) {
+    if (state.queue.some((e) => !e.roca_id)) {
       try {
         const v = await config.rocaId?.();
         rocaId = typeof v === "string" && v ? v : null;
@@ -242,6 +245,12 @@ export function createAnalytics(config: AnalyticsConfig): Analytics {
         rocaId = null;
       }
     }
+    // The id can be unreadable for a while (iOS, launched while the phone is locked). Without
+    // storage nothing waits: the events would be lost with the process. Nor once the queue is full.
+    waitingForId =
+      !!config.rocaId && !!store && !rocaId && idWaitedMs < ID_WAIT_MS && state.queue.length < maxQueue && state.queue.some((e) => !e.roca_id);
+    const batch = (waitingForId ? state.queue.filter((e) => e.roca_id) : state.queue).slice(0, MAX_BATCH);
+    if (!batch.length) return false;
     const body: EventBatch = {
       app_id: config.appId,
       platform: config.platform,

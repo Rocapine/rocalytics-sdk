@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RocalyticsClient, loadExpoModules, type Diagnostic, type FetchLike, type RocalyticsClientOptions, type TrackPurchaseParams } from "../src/client";
+import { ManualTime, flushMicrotasks } from "./fakes";
 import { FakeSecureStore, IOS, ROCA_ID, fakeModules, recordingFetch, stubIntl } from "./client.fakes";
 
 // The identity a device keeps across launches, the once-per-device install
@@ -85,6 +86,64 @@ describe("the roca id: migration from the misspelled key", () => {
     await client.track("onboarding_completed");
     expect(http.requests).toEqual([]);
     expect(diagnostics.map((d) => d.code)).toContain("identity-unavailable");
+  });
+});
+
+describe("a stored id that cannot be read at launch (iOS, phone locked) is read again", () => {
+  const setup = (initial: Record<string, string>) => {
+    const store = new FakeSecureStore(initial);
+    store.failReads.add(KEY);
+    const time = new ManualTime();
+    const http = recordingFetch();
+    const diagnostics: Diagnostic[] = [];
+    const client = new RocalyticsClient({ modules: fakeModules(IOS, store), fetch: http.fetch, timers: time.timers, clock: time.clock, onDiagnostic: (d) => diagnostics.push(d), installPing: false });
+    return { store, time, http, diagnostics, client };
+  };
+  const returning = { [KEY]: OTHER_ID, "rocadata-install-tracked": "true" };
+
+  it("on a timer: rocaId is set and the device identified once the read works, with no call from the app", async () => {
+    const { store, time, http, client, diagnostics } = setup(returning);
+    await client.ready;
+    await time.advance(60_000);
+    expect(client.rocaId).toBeNull();
+    expect(http.requests).toEqual([]);
+    store.failReads.clear();
+    await time.advance(10_000);
+    expect(client.rocaId).toBe(OTHER_ID);
+    expect(http.paths()).toEqual(["/functions/v1/identify"]);
+    expect(diagnostics.map((d) => d.code)).toEqual(["identity-unavailable"]); // once, not per retry
+    await time.advance(10 * 60_000);
+    expect(http.requests).toHaveLength(1);
+    expect(store.writes).toEqual([]);
+  });
+
+  it("by a method call: a purchase made before the timer fires is sent, after the start-up requests", async () => {
+    const { store, http, client } = setup(returning);
+    await client.ready;
+    store.failReads.clear();
+    await client.trackPurchase({ isTrial: false, value: 1, currency: "EUR", originalTransactionIdentifier: "t", productId: "p" });
+    expect(http.paths()).toEqual(["/functions/v1/identify", "/functions/v1/track"]);
+    expect(http.requests.every((r) => r.headers["X-Roca-ID"] === OTHER_ID)).toBe(true);
+  });
+
+  it("concurrent calls finish start-up once", async () => {
+    const { store, time, http, client } = setup({});
+    await client.ready;
+    store.failReads.clear();
+    await Promise.all([client.track("purchase"), client.identify({ user_id: "u" }), time.advance(10_000)]);
+    await flushMicrotasks();
+    const installs = http.requests.filter((r) => (r.body as { name?: string }).name === "install");
+    expect(installs).toHaveLength(1);
+    expect(store.writes.filter(([k]) => k === KEY)).toHaveLength(1);
+    expect(http.requests).toHaveLength(4); // identify, install, purchase, identify
+  });
+
+  it("no native module: nothing to retry, no timer", async () => {
+    const time = new ManualTime();
+    const setTimeout = vi.spyOn(time.timers, "setTimeout");
+    const client = new RocalyticsClient({ modules: null, timers: time.timers, onDiagnostic: () => {} });
+    await client.track("purchase");
+    expect(setTimeout).not.toHaveBeenCalled();
   });
 });
 

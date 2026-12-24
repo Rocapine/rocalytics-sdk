@@ -8,6 +8,11 @@ Versions before 1.0.0 may include breaking changes in a minor release. Once 1.0.
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-24
+### Fixed
+- `RocalyticsClient`: a stored roca id that cannot be read at start-up is read again (after 1, 2, 4, 8, then every 10 seconds, and by every method call) instead of leaving the client inert until the app is killed. iOS refuses the read while the phone is locked, which is when it may launch an app in the background; the user then opened that same process, and the whole session had no `roca_id`, no identify and no purchase events. Once the id is read, start-up finishes (identify, install). An id is still never minted while a read fails.
+- `createAnalytics`: with `storage`, events whose `roca_id` still reads null wait for it, about a minute of running time per launch, instead of being sent without one at the first flush. If the app ends first they are sent at the next launch. Without `storage`, or once the queue is full, they are sent as before.
+
 ## [0.15.0] - 2026-12-16
 ### Changed
 - Events go through the ingest worker on `https://in.rocapine.io` (Cloudflare) instead of straight to each backend. Only the host changes: `track` and `identify` go to `https://in.rocapine.io/functions/v1/<name>` (was `https://rocalytics-api.rocapine.io`), product analytics batches to `https://in.rocapine.io/v1/batch` (`ROCALYTICS_INGEST_URL`, was `https://ingest.rocapi.ne`). Same paths, methods, headers and bodies. Attest, onboarding, paywall and demand score stay on `rocalytics-api.rocapine.io`.
