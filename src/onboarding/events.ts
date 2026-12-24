@@ -6,10 +6,9 @@
 // all of them with each snapshot is safe: the warehouse keeps one row per id,
 // the latest, and a send that was lost is healed by the next one.
 
+import type { StudioAssignment } from "../core/split";
 import type { Answer, OnboardingRunSnapshot, Timestamp } from "./contract";
 
-/** How the Studio picked the served variant, when it says so. */
-export type StudioAssignment = "split" | "single" | "no_id";
 
 /** The Studio's draw for this run, from its v2 routes. All null when it did not say. */
 export interface StudioDraw {

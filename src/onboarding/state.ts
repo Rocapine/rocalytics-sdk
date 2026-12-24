@@ -13,7 +13,7 @@ import type {
   StepEntry,
   StudioLinks,
 } from "./contract";
-import { MAX_ANSWERS } from "./input";
+import { MAX_ANSWERS, type StudioServing } from "./input";
 
 /** 256 KiB minus 1 KiB of headroom for what lands after the measure (D26). */
 export const RECORDING_BUDGET = 261_120;
@@ -26,6 +26,8 @@ export interface RunState {
   lastSeq: number;
   onboarding: OnboardingIdentity;
   studio?: StudioLinks;
+  /** How the Studio served it. Fixed at start, stored with the run, never in its snapshot. */
+  serving?: StudioServing;
   context: WireRunContext;
   manifest: Manifest;
   properties?: Properties;

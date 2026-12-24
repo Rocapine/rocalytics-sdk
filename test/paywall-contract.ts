@@ -39,6 +39,13 @@ export function presentationSemanticErrors(p: Json): string[] {
     : provider === "external" ? ["placement", "external_paywall_id"]
     : ["external_paywall_id"];
   for (const k of required) if (p.paywall?.[k] === undefined) errors.push(`paywall.${k} required with provider ${provider}`);
+  // v1.2: the split fields go together, and belong to a Studio-served paywall.
+  const { split_id, split_revision, assignment } = p.paywall ?? {};
+  const splitSet = [split_id, split_revision, assignment].some((v) => v !== undefined);
+  if ((split_id === undefined) !== (split_revision === undefined)) errors.push("split_id and split_revision go together");
+  if (split_id !== undefined && assignment === undefined) errors.push("split_id requires assignment");
+  if (assignment === "split" && split_id === undefined) errors.push("assignment split requires split_id");
+  if (splitSet && provider !== "studio") errors.push("split fields only with provider studio");
   return errors;
 }
 
@@ -53,8 +60,21 @@ const IMMUTABLE = ["presentation_id", "started_at", "paywall", "surface", "onboa
 /** A missing provider and "studio" are the same provider (v1.1). */
 const providerOf = (p: Json) => p.provider ?? "studio";
 
+const judge = (p: Json) => [...validate(presentationSchema, p), ...presentationSemanticErrors(p)].length;
+
+/** v1.2, section 5: bad split fields are removed, all three, and never cost the snapshot. */
+function withoutBadSplit(p: Json): Json {
+  if (!p.paywall || judge(p) === 0) return p;
+  const paywall = { ...p.paywall };
+  for (const k of ["split_id", "split_revision", "assignment"]) delete paywall[k];
+  const stripped = { ...p, paywall };
+  // Only when the split fields are part of what is wrong.
+  return judge(stripped) < judge(p) ? stripped : p;
+}
+
 /** Section 5: what the ingest answers, given the stored snapshot for this (roca_id, presentation_id). */
-export function acceptPresentation(stored: Json | null, incoming: Json): Outcome {
+export function acceptPresentation(stored: Json | null, sent: Json): Outcome {
+  const incoming = withoutBadSplit(sent);
   if (stored?.status === "ended") return "ignored";
   if (sizeOf(incoming) > PRESENTATION_SIZE_LIMIT) return "rejected";
   if (validate(presentationSchema, incoming).length > 0 || presentationSemanticErrors(incoming).length > 0) return "rejected";

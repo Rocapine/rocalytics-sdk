@@ -6,8 +6,9 @@
 
 export { createOnboardingRunTracker, onboardingRun } from "./tracker";
 export type { ExitOptions, OnboardingRun, OnboardingRunTracker, TrackerConfig } from "./tracker";
-export type { AnswerInput, ManifestInput, OnboardingInput, StartOptions, StudioInput } from "./input";
+export type { AnswerInput, ManifestInput, OnboardingInput, StartOptions, StudioApiVersion, StudioInput } from "./input";
 export { MAX_ENTRIES, RECORDING_BUDGET } from "./state";
+export type { StudioAssignment } from "../core/split";
 export { LIBRARY_VERSION } from "../version";
 
 // The same runs as typed events (docs/onboarding-events.schema.json), for the warehouse's /v2/onboarding.
@@ -20,7 +21,6 @@ export type {
   OnboardingEventsBatch,
   OnboardingRunStartedEvent,
   OnboardingStepViewedEvent,
-  StudioAssignment,
   StudioDraw,
 } from "./events";
 

@@ -5,6 +5,8 @@
 import type { Outbound } from "../core/delivery";
 import { hasBadText, wellFormedText } from "../core/text";
 import type { OnboardingRunSnapshot } from "./contract";
+import { readSplit } from "../core/split";
+import { isApiVersion } from "./input";
 import type { RunState } from "./state";
 
 export interface Persisted {
@@ -51,6 +53,18 @@ export function isRunState(v: unknown): v is RunState {
     typeof v.lastActiveAt === "number" && Number.isFinite(v.lastActiveAt) &&
     (v.dirty === undefined || typeof v.dirty === "boolean")
   );
+}
+
+/** `run` with its `serving` checked: a malformed one is dropped, and the run kept. */
+function checkServing(run: RunState, problems: string[]): RunState {
+  if (run.serving === undefined) return run;
+  const { serving, ...rest } = run;
+  const raw: Obj = isObj(serving) ? serving : {};
+  const { split, problem } = readSplit(raw);
+  const versionOk = raw.apiVersion === undefined || isApiVersion(raw.apiVersion);
+  if (isObj(serving) && !problem && versionOk && (split || raw.apiVersion !== undefined)) return run;
+  problems.push("how the stored run was served is malformed");
+  return rest;
 }
 
 /** An unsent snapshot of run `runId`: a positive seq and a body that is that run's snapshot at that seq. */
@@ -100,7 +114,7 @@ export function parsePersisted(raw: unknown): {
   }
   let current: RunState | null = null;
   if (raw.current !== null && raw.current !== undefined) {
-    if (isRunState(raw.current)) current = repairText(raw.current, repaired, "the stored run");
+    if (isRunState(raw.current)) current = repairText(checkServing(raw.current, problems), repaired, "the stored run");
     else problems.push("the stored run is malformed");
   }
   const outboxes: [string, Outbound<OnboardingRunSnapshot>][] = [];
