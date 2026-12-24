@@ -36,7 +36,7 @@ A **presentation** is one paywall shown to one device: from the moment a paywall
 | P14 | Provider | `provider` says who served the paywall: `studio` (the Studio's paywall host), `external` (a third-party paywall service) or `native` (the app's own code). It is optional, and absent means `studio`: every v1 snapshot is a `studio` one, and the tracker sends no `provider` unless the app sets one. Absent and `studio` are the same value for P6. |
 | P15 | Ids per provider | `studio` requires `paywall.moment_key` and `paywall.paywall_id`. `external` requires `paywall.placement` and `paywall.external_paywall_id`. `native` requires `paywall.external_paywall_id`. Any of them may also appear with another provider: Studio ids are kept when a non-Studio presentation carries them. |
 | P16 | No vendor enum | The service's name travels only as free text in `paywall.provider_name`, never as an enum value. |
-| P17 | Split | `paywall.split_id`, `paywall.split_revision` and `paywall.assignment` say which Studio split the paywall came from and how it was picked. They are the served catalog's values, fixed when the presentation starts like the rest of `paywall` (P6): a split edited while the paywall is open changes nothing. They are a label on the presentation, so a bad one never costs it: the tracker and the ingest both drop the split and keep the snapshot. |
+| P17 | Split | `paywall.split_id`, `paywall.split_revision` and `paywall.assignment` say which Studio split the paywall came from and how it was picked. They are the served catalog's values, fixed when the presentation starts: a split edited while the paywall is open changes nothing. They are a label on the presentation, so they never cost it. The tracker and the ingest both drop a bad split and keep the snapshot, and the ingest keeps the split of the first snapshot it accepts instead of rejecting a later one that differs (unlike the rest of `paywall`, P6). |
 | P18 | Exposure | A presentation counts as an exposure to a split only when `assignment` is `split` and `shown_at` is set (P7), and it is dated by `shown_at`. `single` (one candidate) and `no_id` (Control served because the request carried no id to draw on) never are. |
 
 ## 2. A complete payload
@@ -139,7 +139,7 @@ All timestamps have exactly three fractional digits (onboarding D24). A snapshot
 - `rejected` when the snapshot fails the schema or section 4, exceeds 16 KiB, or changes an immutable field (P6).
 - `accepted` otherwise: the snapshot replaces the stored one.
 
-One exception: split fields that fail the schema or section 4 are removed, all three, and the rest of the snapshot is judged without them (P17).
+The split fields are the exception (P17). When they fail the schema or section 4, all three are removed and the rest of the snapshot is judged without them. When they differ from the stored ones, the snapshot is accepted and the stored ones stay.
 
 The server checks the `paywall` string fields' lengths in UTF-8 bytes, not characters: 128 bytes for the ids, 32 for `provider_name`. A value within the character limit but over the byte limit, which only multibyte text can be, is `rejected`. So is a snapshot holding a U+0000 or a lone surrogate in any string. The SDK's tracker checks the `paywall` ids and `provider_name` by these rules: `start()` refuses a value that breaks them as `invalid-info` and sends nothing. A store id in `transaction` that breaks them, or its 1024-byte limit, is left out rather than sent. The `context` strings are not checked this way.
 
