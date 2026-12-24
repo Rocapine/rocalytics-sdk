@@ -1,10 +1,11 @@
-import { normalizeResult, type Sink, type SinkResult } from "./sink";
+import { normalizeResult, type SendMeta, type Sink, type SinkResult } from "./sink";
 import type { Timers } from "./time";
 
-/** One send: a full snapshot and the `seq` it carries. A retry reuses both, unchanged. */
+/** One send: a full snapshot and the `seq` it carries, and its `meta` if any. A retry reuses all three, unchanged. */
 export interface Outbound<T> {
   seq: number;
   body: T;
+  meta?: SendMeta;
 }
 
 export interface RetryPolicy {
@@ -104,7 +105,7 @@ export function createDelivery<T>(options: DeliveryOptions<T>): Delivery<T> {
         resolve(r);
       };
       try {
-        Promise.resolve(sink.send(item.body)).then(
+        Promise.resolve(item.meta === undefined ? sink.send(item.body) : sink.send(item.body, item.meta)).then(
           (value) => done(normalizeResult(value)),
           (error) => done({ outcome: "transient", reason: String(error) }),
         );

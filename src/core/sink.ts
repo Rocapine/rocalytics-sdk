@@ -20,6 +20,13 @@ export type SinkResult =
  * an equal seq, but a sink should give up before the attempt timeout (the
  * stock HTTP sink gives up after 15 s).
  */
+/**
+ * What a payload's producer knows about it beyond the payload itself, stored
+ * and retried with it: the onboarding tracker passes how the Studio served the
+ * run (`{ serving }`), which picks the endpoint. A sink may ignore it.
+ */
+export type SendMeta = { readonly [key: string]: unknown };
+
 export interface Sink<T = unknown> {
   /**
    * Where payloads go, such as the collector's URL. Two sinks with the same
@@ -30,7 +37,8 @@ export interface Sink<T = unknown> {
    * theirs ` (custom fetch)` when given a `fetch`. Headers are not part of it.
    */
   readonly destination?: string;
-  send(payload: T): Promise<SinkResult> | SinkResult;
+  /** `meta` is passed only when the payload has some (see `SendMeta`). */
+  send(payload: T, meta?: SendMeta): Promise<SinkResult> | SinkResult;
 }
 
 /** Reads a sink's answer strictly: only the three named outcomes end a send. */

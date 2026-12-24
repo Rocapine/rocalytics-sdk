@@ -233,3 +233,13 @@ export function floorMs(state: RunState): number {
   }
   return floor;
 }
+
+/**
+ * What a send of the run carries beside its snapshot: how the Studio served it,
+ * which picks the endpoint (`sendOnboardingRun`). Stored with each unsent
+ * snapshot, so a send after a relaunch goes where the run started. Empty for a
+ * run the Studio said nothing about.
+ */
+export function metaOf(state: RunState): { meta?: { serving: StudioServing } } {
+  return state.serving ? { meta: { serving: state.serving } } : {};
+}
