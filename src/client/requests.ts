@@ -110,11 +110,13 @@ export function buildTrackRequest(context: RequestContext, input: TrackRequestIn
  * `POST <ingest>/v2/onboarding`: a run as typed events (docs/onboarding-events.schema.json),
  * for a run the Studio served under API version 2 or 2_dual. On `ingestBaseUrl`, else the
  * ingest worker: never on a `baseUrl` set alone, a Supabase host, which has no such route.
+ * Only `Content-Type`: the identity is in the body, and the ingest's CORS allows no other
+ * header, so a web build's preflight would fail on the `X-Roca-*` ones.
  */
-export function buildOnboardingEventsRequest(context: RequestContext, batch: OnboardingEventsBatch): RocalyticsRequest {
+export function buildOnboardingEventsRequest(context: Pick<RequestContext, "ingestBaseUrl">, batch: OnboardingEventsBatch): RocalyticsRequest {
   return {
     url: `${context.ingestBaseUrl ?? ROCALYTICS_INGEST_BASE}/v2/onboarding`,
-    init: { method: "POST", headers: rocalyticsHeaders(context), body: JSON.stringify(batch) },
+    init: { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(batch) },
   };
 }
 

@@ -106,7 +106,7 @@ describe("RocalyticsClient.sendOnboardingRun with how the run was served", () =>
     expect(s.sent("/functions/v1/onboarding-response")).toHaveLength(0);
     const [call] = s.sent("/v2/onboarding");
     expect(call.url).toBe("https://in.rocapine.io/v2/onboarding");
-    expect(call.headers["X-Roca-ID"]).toBe(ROCA_ID);
+    expect(call.headers).toEqual({ "Content-Type": "application/json" });
     expect(validate(schema, call.body)).toEqual([]);
     expect(call.body).toMatchObject({ app_id: IOS.applicationId, roca_id: ROCA_ID, api_version: "2" });
     const started = call.body.events.find((e: Json) => e.type === "onboarding_run_started");

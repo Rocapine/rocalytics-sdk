@@ -29,7 +29,7 @@ export { createHttpSink } from "../core/httpSink";
 export type { HttpSinkOptions } from "../core/httpSink";
 export { memoryStorage } from "../core/storage";
 export type { KeyValueStorage } from "../core/storage";
-export type { Sink, SinkOutcome, SinkResult } from "../core/sink";
+export type { SendMeta, Sink, SinkOutcome, SinkResult } from "../core/sink";
 export type { Clock, Timers } from "../core/time";
 export type { RunContextInput } from "../core/context";
 export type { Diagnostic, DiagnosticHandler } from "../core/diagnostics";
