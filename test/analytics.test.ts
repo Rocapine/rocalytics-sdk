@@ -58,6 +58,71 @@ describe("analytics", () => {
     expect(sink.last!.events[0].roca_id).toBe("roca-late");
   });
 
+  describe("a roca_id that reads null", () => {
+    it("with storage, events wait for it and are sent with it", async () => {
+      let roca: string | null = null;
+      const { a, sink, time } = setup({ rocaId: () => roca, storage: memoryStorage() });
+      a.track("app_open");
+      await a.flush();
+      await time.advance(30_000);
+      expect(sink.received).toEqual([]);
+      roca = "roca-late";
+      await time.advance(15_000);
+      expect(sink.received).toHaveLength(1);
+      expect(sink.last!.events[0]).toMatchObject({ name: "app_open", roca_id: "roca-late" });
+    });
+
+    it("a process that ends while they wait leaves them for the next launch", async () => {
+      const storage = memoryStorage();
+      const first = setup({ rocaId: () => null, storage });
+      first.a.track("app_open");
+      await first.a.flush();
+      await first.a.idle();
+      first.a.dispose();
+      const { a, sink } = setup({ rocaId: () => "roca-1", storage });
+      await a.flush();
+      expect(first.sink.received).toEqual([]);
+      expect(sink.last!.events[0]).toMatchObject({ name: "app_open", roca_id: "roca-1" });
+    });
+
+    it("they are sent without it after about a minute, and later ones do not wait", async () => {
+      const { a, sink, time } = setup({ rocaId: () => null, storage: memoryStorage() });
+      a.track("app_open");
+      await time.advance(60_000);
+      expect(sink.received).toEqual([]);
+      await time.advance(15_000);
+      expect(sink.last!.events[0]).toMatchObject({ name: "app_open", roca_id: null });
+      a.track("later");
+      await a.flush();
+      expect(sink.last!.events[0].name).toBe("later");
+    });
+
+    it("a full queue is sent rather than dropped", async () => {
+      const { a, sink } = setup({ rocaId: () => null, storage: memoryStorage(), flushAt: 2, maxQueue: 3 });
+      for (const name of ["a1", "a2", "a3"]) a.track(name);
+      await a.flush();
+      expect(sink.last!.events.map((e) => e.name)).toEqual(["a1", "a2", "a3"]);
+    });
+
+    it("events that already have an id do not wait", async () => {
+      let roca: string | null = "roca-1";
+      const { a, sink } = setup({ rocaId: () => roca, storage: memoryStorage() });
+      a.track("with");
+      roca = null;
+      a.track("without");
+      await a.flush();
+      expect(sink.received).toHaveLength(1);
+      expect(sink.last!.events.map((e) => e.name)).toEqual(["with"]);
+    });
+
+    it("without storage nothing waits: the events would be lost with the process", async () => {
+      const { a, sink } = setup({ rocaId: () => null });
+      a.track("app_open");
+      await a.flush();
+      expect(sink.last!.events[0].roca_id).toBeNull();
+    });
+  });
+
   it("retries a transient failure with the same event ids, then removes them", async () => {
     const { a, sink, time } = setup();
     sink.respond = (_, attempt) => (attempt === 1 ? { outcome: "transient" } : { outcome: "accepted" });
