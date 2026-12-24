@@ -6,8 +6,9 @@
 
 export { createOnboardingRunTracker, onboardingRun } from "./tracker";
 export type { ExitOptions, OnboardingRun, OnboardingRunTracker, TrackerConfig } from "./tracker";
-export type { AnswerInput, ManifestInput, OnboardingInput, StartOptions, StudioInput } from "./input";
+export type { AnswerInput, ManifestInput, OnboardingInput, StartOptions, StudioApiVersion, StudioInput } from "./input";
 export { MAX_ENTRIES, RECORDING_BUDGET } from "./state";
+export type { StudioAssignment } from "../core/split";
 export { LIBRARY_VERSION } from "../version";
 
 // Transport and environment pieces a host needs to configure the tracker.

@@ -7,6 +7,12 @@ The format follows Keep a Changelog, and the project follows Semantic Versioning
 Versions before 1.0.0 may include breaking changes in a minor release. Once 1.0.0 is released, the entries before it may be truncated from this file.
 
 ## [Unreleased]
+### Added
+- `@rocapine/rocalytics-sdk/paywall`: paywall presentation contract v1.2, additive, `schema_version` still 1. `start()` takes the Studio split the paywall was served from: `splitId`, `splitRevision` and `assignment` (`split`, `single` or `no_id`), sent as `paywall.split_id`, `split_revision` and `assignment`.
+  - Null and undefined both mean absent, and a call that sets none sends the same bytes as 0.15.1.
+  - A bad value, or a split on a paywall the Studio did not serve, is left out with a `split-dropped` diagnostic. The presentation is still sent.
+  - Requires an ingest that accepts v1.2: the schema is closed, so an ingest that only knows v1.1 rejects a snapshot carrying a split field.
+- `@rocapine/rocalytics-sdk/onboarding`: `studio` takes `apiVersion`, `splitId`, `splitRevision` and `assignment`, how the Studio served the onboarding. They are checked and stored with the run, through an app kill too. The run snapshot does not carry them: its bytes are unchanged.
 
 ## [0.15.1] - 2026-12-24
 ### Fixed

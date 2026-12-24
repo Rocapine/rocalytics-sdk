@@ -64,4 +64,20 @@ export const NATIVE_STEP: PaywallPresentationSnapshot = {
   outcome: { status: "dismissed" }, context,
 };
 
-export const ALL_EXAMPLES: PaywallPresentationSnapshot[] = [...PURCHASED_ANDROID, DISMISSED_STEP, RENDER_ERROR, EXTERNAL_PLACEMENT, NATIVE_STEP];
+/** v1.2: drawn by a Studio split and seen, so an exposure to it. */
+export const SPLIT_SHOWN: PaywallPresentationSnapshot = {
+  schema_version: 1, presentation_id: "0192f1a2-7c3d-7e4f-8a5b-6c7d8e9f0a20", seq: 2, status: "in_progress",
+  started_at: "2026-01-10T09:00:00.000Z", shown_at: "2026-01-10T09:00:00.350Z", ended_at: null, sent_at: "2026-01-10T09:00:00.350Z",
+  paywall: {
+    ...paywall, variant_key: "short-copy",
+    split_id: "7d0c3b52-90a4-4f0e-b1c8-2f5a6d7e8b90", split_revision: 2, assignment: "split",
+  },
+  surface: "present", outcome: null, context,
+};
+
+/** v1.2: one candidate, so nothing was drawn. Not an exposure. */
+export const SINGLE_SHOWN: PaywallPresentationSnapshot = {
+  ...SPLIT_SHOWN, presentation_id: "0192f1a2-7c3d-7e4f-8a5b-6c7d8e9f0a21", paywall: { ...paywall, assignment: "single" },
+} as PaywallPresentationSnapshot;
+
+export const ALL_EXAMPLES: PaywallPresentationSnapshot[] = [...PURCHASED_ANDROID, DISMISSED_STEP, RENDER_ERROR, EXTERNAL_PLACEMENT, NATIVE_STEP, SPLIT_SHOWN, SINGLE_SHOWN];

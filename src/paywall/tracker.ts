@@ -8,7 +8,7 @@ import { systemClock, systemTimers, type Clock, type Timers } from "../core/time
 import { LIBRARY_VERSION } from "../version";
 import type { PaywallPresentationSnapshot } from "./contract";
 import type { PaywallPresentationEnd, PaywallPresentationHandle, PaywallPresentationInfo } from "./observer";
-import { createState, markEnded, markShown, toSnapshot, validateInfo, type PresentationState } from "./state";
+import { createState, markEnded, markShown, splitOf, toSnapshot, validateInfo, type PresentationState } from "./state";
 
 export const DEFAULT_PAYWALL_STORAGE_KEY = "rocalytics-sdk:paywall-presentations";
 export const MAX_STORED_PRESENTATIONS = 20;
@@ -188,6 +188,8 @@ export function createPaywallTracker(config: PaywallTrackerConfig): PaywallTrack
           report({ code: "invalid-context", message: captured.errors.join("; ") });
           return undefined;
         }
+        const { problem } = splitOf(info);
+        if (problem) report({ code: "split-dropped", message: `the presentation is sent without its split: ${problem}` });
         const s = createState(info, uuid(), clock.now(), captured.context);
         send(s);
         return handle(s);

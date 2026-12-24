@@ -169,13 +169,15 @@ onboardingRun.start({
   onboarding: { key: "main", version: "3", variantKey?: "short-intro" },
   manifest: { steps: [{ stepKey: "goal" }, { stepKey: "level_a", slot: "level" }, { stepKey: "level_b", slot: "level" }] },
   properties?: { signup_source: "email" },        // ≤ 20 scalar values, no personal data
-  studio?: { onboardingId?, deploymentId?, audienceId?, variantKey?, draft? },
+  studio?: { onboardingId?, deploymentId?, audienceId?, variantKey?, draft?,
+             apiVersion?, splitId?, splitRevision?, assignment? },
 });
 ```
 
 - **`onboarding.version` must change whenever the manifest or a question's keys change.**
 - **Studio-served flows** may omit `onboarding`. The key then defaults to `studio.onboardingId`, and the version to `studio.deploymentId`. Studio ids are strings. A number passed at run time (from untyped JSON, for example) is sent as its decimal string when it is a safe non-negative integer; any other number makes the start invalid. Leave `studio` out rather than passing null. A draft or preview (`draft: true`, or no deployment id) always sends version `"draft"`. A Studio-served run does not carry `onboarding.variantKey`, because each Studio A/B arm is its own onboarding key.
 - **`studio.variantKey`** is which variant of the Studio onboarding was served, sent as `studio.variant_key`: the reserved value `"main"` for the parent onboarding, or the variant's key. 1 to 128 characters, like the other Studio ids. This package does not depend on the onboarding SDK, so the app passes the value from the onboarding SDK's resolved metadata: add `variantKey: metadata.variantKey` to the `studio` ids it already passes. A metadata without `variantKey`, from an older onboarding SDK or catalog, sends no `studio.variant_key`. It is not `onboarding.variantKey`, the app's own in-flow variant: the two are sent apart, and `studio.variantKey` alone does not make a run Studio-served.
+- **`studio.apiVersion`, `splitId`, `splitRevision` and `assignment`** say how the Studio served the onboarding. Pass its metadata's values as they are: null means absent. They are kept with the run, through an app kill too, and are **not** part of the run snapshot. A bad value is left out with a `split-dropped` or `api-version-dropped` diagnostic, and the run still starts.
 - **Each `start` is a new run** with a new `run_id`, including a replay. A run already in progress is left as it was, and counts as quit once the server's threshold passes.
 - **Invalid input is never sent.** The tracker checks the manifest, identity and context against the contract. If any is invalid, `start` returns a run that records nothing and reports `invalid-start`. Invalid properties are dropped one by one.
 
@@ -269,9 +271,11 @@ Unlike the limits above, which come from the contract, these are the tracker's o
 
 ## Paywall presentations
 
-`@rocapine/rocalytics-sdk/paywall` reports each paywall presentation as up to three snapshots (start, shown, end) in the shape of the [paywall presentation contract v1.1](docs/paywall-presentation-contract.md). A presentation is one `present()` call, or one display of a `Paywall` onboarding step, that resolved to a paywall. Calls refused before a paywall is chosen send nothing. An error after that sends a start and an `error` end.
+`@rocapine/rocalytics-sdk/paywall` reports each paywall presentation as up to three snapshots (start, shown, end) in the shape of the [paywall presentation contract v1.2](docs/paywall-presentation-contract.md). A presentation is one `present()` call, or one display of a `Paywall` onboarding step, that resolved to a paywall. Calls refused before a paywall is chosen send nothing. An error after that sends a start and an `error` end.
 
 The same tracker reports paywalls the Studio does not serve (contract v1.1). The app calls `start()` itself with `provider: "external"` for a third-party paywall service, with its `placement` and `externalPaywallId`, or with `provider: "native"` for a paywall the app renders with its own code, with its `externalPaywallId`. `moment` and `paywallId` are then optional, and `providerName` can name the service as free text. A call without `provider` sends exactly the v1 snapshot.
+
+A paywall the Studio served from an A/B split can say so (contract v1.2): pass the served entry's `splitId`, `splitRevision` and `assignment` to `start()`. `assignment` is `"split"` when the split drew it, `"single"` when there was one candidate, `"no_id"` when the request had no id to draw on. Null means absent, a bad value is left out with a `split-dropped` diagnostic, and a call without them sends the same bytes as before.
 
 The tracker satisfies the paywall host's `PaywallObserver` interface structurally, so it is passed to the host as `observer`. This file is [`examples/native-paywall.ts`](examples/native-paywall.ts), type-checked by the test suite:
 

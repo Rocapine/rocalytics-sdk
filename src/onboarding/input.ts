@@ -1,6 +1,7 @@
 // The tracker's public input types (camelCase, as an app writes them) and their
 // validation against the contract. Anything that would make the ingest reject a
 // snapshot is caught here, so the tracker never sends it.
+import { readSplit, type SplitInfo, type StudioAssignment } from "../core/split";
 import { codePointLength, hasBadText, wellFormedText } from "../core/text";
 import type { Answer, Manifest, OnboardingIdentity, Properties, PropertyValue, StudioLinks } from "./contract";
 
@@ -38,6 +39,25 @@ export interface StudioInput {
   variantKey?: string | null;
   /** A Studio draft or preview: always sent as version `draft`. */
   draft?: boolean;
+  // How the onboarding was served, from the Studio's v2 answer: pass the
+  // onboarding metadata's values as they are. Null and undefined both mean
+  // absent. Kept with the run across an app kill, and not part of the run
+  // snapshot. A bad value is left out with a warning; the run still starts.
+  /** The Studio API version the app was served under. */
+  apiVersion?: StudioApiVersion | null;
+  /** The split that was drawn. Goes with `splitRevision`; both are required when `assignment` is `split`. */
+  splitId?: string | null;
+  splitRevision?: number | null;
+  assignment?: StudioAssignment | null;
+}
+
+export type StudioApiVersion = "1" | "2_dual" | "2";
+const API_VERSIONS = ["1", "2_dual", "2"];
+export const isApiVersion = (v: unknown): v is StudioApiVersion => API_VERSIONS.includes(v as string);
+
+/** How the Studio served the run's onboarding, checked. Never in the run snapshot, whose schema is closed. */
+export interface StudioServing extends Partial<SplitInfo> {
+  apiVersion?: StudioApiVersion;
 }
 
 interface StartBase {
@@ -82,6 +102,7 @@ function repaired<T>(value: T, what: string, warnings: [string, string][]): T {
 export interface ValidStart {
   onboarding: OnboardingIdentity;
   studio?: StudioLinks;
+  serving?: StudioServing;
   manifest: Manifest;
   properties?: Properties;
   /** Problems that were corrected rather than fatal: [code, message]. */
@@ -130,6 +151,17 @@ export function validateStart(options: StartOptions): { ok: true; value: ValidSt
   // does not, so it never drops a hand-coded run's own onboarding.variant_key.
   const studioServed = !!studio && (studio.onboarding_id != null || studio.deployment_id != null || studio.audience_id != null);
   const draft = !!studioIn?.draft;
+
+  // How it was served: only a label on the run, so a bad value is dropped, never fatal.
+  let serving: StudioServing | undefined;
+  if (studioIn && typeof studioIn === "object") {
+    const { split, problem } = readSplit(studioIn);
+    if (problem) warnings.push(["split-dropped", `the run is recorded without its split: studio.${problem}`]);
+    const apiVersion = studioIn.apiVersion ?? undefined;
+    if (apiVersion !== undefined && !isApiVersion(apiVersion)) warnings.push(["api-version-dropped", "studio.apiVersion must be 1, 2_dual or 2"]);
+    const value: StudioServing = { ...(isApiVersion(apiVersion) ? { apiVersion } : {}), ...split };
+    if (Object.keys(value).length) serving = value;
+  }
 
   // Identity.
   let onboarding: OnboardingIdentity | undefined;
@@ -195,7 +227,7 @@ export function validateStart(options: StartOptions): { ok: true; value: ValidSt
   }
 
   if (errors.length || !onboarding) return { ok: false, errors };
-  return { ok: true, value: { onboarding, studio, manifest, properties, warnings } };
+  return { ok: true, value: { onboarding, studio, serving, manifest, properties, warnings } };
 }
 
 export function propertyProblem(key: string, value: unknown): string | null {
