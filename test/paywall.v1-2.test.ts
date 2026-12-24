@@ -123,9 +123,10 @@ describe("contract v1.2: the split of a Studio-served paywall", () => {
 describe("contract v1.2: what the ingest answers", () => {
   const withSplit = (over: Record<string, unknown>) => ({ ...SPLIT_SHOWN, seq: 3, paywall: { ...SPLIT_SHOWN.paywall, ...over } });
 
-  it("a valid split is part of the immutable paywall", () => {
+  it("a later snapshot with another split, or none, is accepted; the rest of paywall stays immutable", () => {
     expect(acceptPresentation(SPLIT_SHOWN, withSplit({}))).toBe("accepted");
-    expect(acceptPresentation(SPLIT_SHOWN, withSplit({ split_revision: 3 }))).toBe("rejected");
+    expect(acceptPresentation(SPLIT_SHOWN, withSplit({ split_revision: 3 }))).toBe("accepted");
+    expect(acceptPresentation(SPLIT_SHOWN, withSplit({ paywall_id: "other" }))).toBe("rejected");
   });
 
   it.each([{ split_revision: 0 }, { split_id: undefined }, { assignment: "other" }, { assignment: undefined }])("a bad split (%j) does not cost the snapshot", (over) => {

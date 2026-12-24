@@ -62,12 +62,16 @@ const providerOf = (p: Json) => p.provider ?? "studio";
 
 const judge = (p: Json) => [...validate(presentationSchema, p), ...presentationSemanticErrors(p)].length;
 
+function withoutSplit(p: Json): Json {
+  const paywall = { ...p.paywall };
+  for (const k of ["split_id", "split_revision", "assignment"]) delete paywall[k];
+  return { ...p, paywall };
+}
+
 /** v1.2, section 5: bad split fields are removed, all three, and never cost the snapshot. */
 function withoutBadSplit(p: Json): Json {
   if (!p.paywall || judge(p) === 0) return p;
-  const paywall = { ...p.paywall };
-  for (const k of ["split_id", "split_revision", "assignment"]) delete paywall[k];
-  const stripped = { ...p, paywall };
+  const stripped = withoutSplit(p);
   // Only when the split fields are part of what is wrong.
   return judge(stripped) < judge(p) ? stripped : p;
 }
@@ -79,7 +83,9 @@ export function acceptPresentation(stored: Json | null, sent: Json): Outcome {
   if (sizeOf(incoming) > PRESENTATION_SIZE_LIMIT) return "rejected";
   if (validate(presentationSchema, incoming).length > 0 || presentationSemanticErrors(incoming).length > 0) return "rejected";
   if (stored === null) return "accepted";
-  for (const f of IMMUTABLE) if (JSON.stringify(stored[f]) !== JSON.stringify(incoming[f])) return "rejected";
+  const pinned = withoutSplit(stored);
+  const next = withoutSplit(incoming);
+  for (const f of IMMUTABLE) if (JSON.stringify(pinned[f]) !== JSON.stringify(next[f])) return "rejected";
   if (providerOf(stored) !== providerOf(incoming)) return "rejected";
   return incoming.seq > stored.seq ? "accepted" : "ignored";
 }
