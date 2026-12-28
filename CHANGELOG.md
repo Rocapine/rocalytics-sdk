@@ -7,6 +7,8 @@ The format follows Keep a Changelog, and the project follows Semantic Versioning
 Versions before 1.0.0 may include breaking changes in a minor release. Once 1.0.0 is released, the entries before it may be truncated from this file.
 
 ## [Unreleased]
+
+## [0.16.0] - 2026-12-28
 ### Added
 - `toOnboardingEvents` and `toOnboardingEventsBatch` (`@rocapine/rocalytics-sdk/onboarding`): an onboarding run snapshot as four typed events (`onboarding_run_started`, `onboarding_step_viewed`, `onboarding_answered`, `onboarding_completed`) with deterministic ids, in the shape of the new `docs/onboarding-events.schema.json` (contract: `docs/onboarding-events-contract.md`). Text answers are left out.
 - `RocalyticsClient.sendOnboardingRun` and `createRocalyticsOnboardingSink`: a run started with `studio.apiVersion` `2` is sent as typed events to `<ingestBaseUrl>/v2/onboarding` (default `https://in.rocapine.io`) instead of `/onboarding-response`; with `2_dual`, to both. A run started without it, or with `1`, is sent exactly as before. The version is fixed when the run starts and stored with each unsent snapshot, so a send after an app kill goes where the run started.
