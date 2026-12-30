@@ -105,6 +105,14 @@
           "description": "How the Studio picked the variant: drawn in a split, the audience's single arm, or no id to draw with.",
           "enum": ["split", "single", "no_id", null]
         },
+        "campaign_id": {
+          "description": "The Studio campaign the onboarding was served from. Absent or null when there was none.",
+          "$ref": "#/$defs/link"
+        },
+        "campaign_revision": {
+          "description": "The campaign's revision when it was served. Only with campaign_id.",
+          "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 2147483647 }, { "type": "null" }]
+        },
         "app_version": { "$ref": "#/$defs/shortText" },
         "build": { "$ref": "#/$defs/nullableShortText" },
         "os_version": { "$ref": "#/$defs/nullableShortText" },

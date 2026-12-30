@@ -5,6 +5,7 @@
 import type { Outbound } from "../core/delivery";
 import { hasBadText, wellFormedText } from "../core/text";
 import type { OnboardingRunSnapshot } from "./contract";
+import { readCampaign } from "../core/campaign";
 import { readSplit } from "../core/split";
 import { isApiVersion } from "./input";
 import type { RunState } from "./state";
@@ -59,8 +60,9 @@ export function isRunState(v: unknown): v is RunState {
 function servingOk(serving: unknown): boolean {
   if (!isObj(serving)) return false;
   const { split, problem } = readSplit(serving);
+  const { campaign, problem: campaignProblem } = readCampaign(serving);
   const versionOk = serving.apiVersion === undefined || isApiVersion(serving.apiVersion);
-  return !problem && versionOk && (!!split || serving.apiVersion !== undefined);
+  return !problem && !campaignProblem && versionOk && (!!split || !!campaign || serving.apiVersion !== undefined);
 }
 
 /** `run` with its `serving` checked: a malformed one is dropped, and the run kept. */

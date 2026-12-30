@@ -71,6 +71,12 @@ describe("routesOf: where a run goes, from how the Studio served it", () => {
     expect(routesOf(served("2_dual"))).toEqual({ v1: true, v2: { apiVersion: "2_dual", draw: { splitId: null, splitRevision: null, assignment: null } } });
   });
 
+  it("the campaign goes with the events, alone or with the split; a revision never goes without it", () => {
+    const campaign = { campaignId: "c-1", campaignRevision: 3 };
+    expect(routesOf(served("2", { ...SPLIT, ...campaign })).v2?.draw).toEqual({ ...SPLIT, ...campaign });
+    expect(routesOf(served("2", { campaignRevision: 3 })).v2?.draw).not.toHaveProperty("campaignRevision");
+  });
+
   it("a malformed meta reads as version 1", () => {
     expect(routesOf({ serving: "2" })).toEqual({ v1: true, v2: null });
     expect(routesOf(served("3"))).toEqual({ v1: true, v2: null });
@@ -111,6 +117,15 @@ describe("RocalyticsClient.sendOnboardingRun with how the run was served", () =>
     expect(call.body).toMatchObject({ app_id: IOS.applicationId, roca_id: ROCA_ID, api_version: "2" });
     const started = call.body.events.find((e: Json) => e.type === "onboarding_run_started");
     expect(started).toMatchObject({ split_id: "split-1", split_revision: 2, assignment: "split" });
+    expect(started).not.toHaveProperty("campaign_id");
+  });
+
+  it("version 2: a run served from a campaign says so, in the schema's shape", async () => {
+    const s = fakeServers();
+    await clientFor(s.fetch).sendOnboardingRun(SNAPSHOT, served("2", { campaignId: "c-1", campaignRevision: 3 }));
+    const [call] = s.sent("/v2/onboarding");
+    expect(validate(schema, call.body)).toEqual([]);
+    expect(call.body.events.find((e: Json) => e.type === "onboarding_run_started")).toMatchObject({ split_id: null, campaign_id: "c-1", campaign_revision: 3 });
   });
 
   it("version 2_dual: both endpoints; transient while either is", async () => {

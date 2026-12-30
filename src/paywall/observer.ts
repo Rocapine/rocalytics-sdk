@@ -57,6 +57,15 @@ export interface PaywallPresentationInfo {
   splitId?: string | null;
   splitRevision?: number | null;
   assignment?: "split" | "single" | "no_id" | null;
+  /**
+   * Contract v1.3. The Studio campaign the paywall was served from, and its
+   * revision then. Pass the served catalog entry's values; null and undefined
+   * both mean absent. A revision needs its campaign. Studio-served paywalls
+   * only. A bad value is left out with a warning, and the presentation is still
+   * sent, with its split.
+   */
+  campaignId?: string | null;
+  campaignRevision?: number | null;
 }
 
 export interface PaywallTransactionInfo {

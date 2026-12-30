@@ -176,6 +176,8 @@ export function routesOf(meta: SendMeta | undefined): { v1: boolean; v2: V2Route
     splitId: typeof serving.splitId === "string" ? serving.splitId : null,
     splitRevision: typeof serving.splitRevision === "number" ? serving.splitRevision : null,
     assignment: serving.assignment === "split" || serving.assignment === "single" || serving.assignment === "no_id" ? serving.assignment : null,
+    ...(typeof serving.campaignId === "string" ? { campaignId: serving.campaignId } : {}),
+    ...(typeof serving.campaignId === "string" && typeof serving.campaignRevision === "number" ? { campaignRevision: serving.campaignRevision } : {}),
   };
   return { v1: apiVersion === "2_dual", v2: { apiVersion, draw } };
 }
