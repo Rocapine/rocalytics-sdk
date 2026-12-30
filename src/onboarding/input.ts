@@ -1,6 +1,7 @@
 // The tracker's public input types (camelCase, as an app writes them) and their
 // validation against the contract. Anything that would make the ingest reject a
 // snapshot is caught here, so the tracker never sends it.
+import { readCampaign, type CampaignInfo } from "../core/campaign";
 import { readSplit, type SplitInfo, type StudioAssignment } from "../core/split";
 import { codePointLength, hasBadText, wellFormedText } from "../core/text";
 import type { Answer, Manifest, OnboardingIdentity, Properties, PropertyValue, StudioLinks } from "./contract";
@@ -49,6 +50,9 @@ export interface StudioInput {
   splitId?: string | null;
   splitRevision?: number | null;
   assignment?: StudioAssignment | null;
+  /** The Studio campaign the onboarding was served from, and its revision then. A revision needs its campaign. */
+  campaignId?: string | null;
+  campaignRevision?: number | null;
 }
 
 export type StudioApiVersion = "1" | "2_dual" | "2";
@@ -56,7 +60,7 @@ const API_VERSIONS = ["1", "2_dual", "2"];
 export const isApiVersion = (v: unknown): v is StudioApiVersion => API_VERSIONS.includes(v as string);
 
 /** How the Studio served the run's onboarding, checked. Never in the run snapshot, whose schema is closed. */
-export interface StudioServing extends Partial<SplitInfo> {
+export interface StudioServing extends Partial<SplitInfo>, Partial<CampaignInfo> {
   apiVersion?: StudioApiVersion;
 }
 
@@ -157,9 +161,11 @@ export function validateStart(options: StartOptions): { ok: true; value: ValidSt
   if (studioIn && typeof studioIn === "object") {
     const { split, problem } = readSplit(studioIn);
     if (problem) warnings.push(["split-dropped", `the run is recorded without its split: studio.${problem}`]);
+    const { campaign, problem: campaignProblem } = readCampaign(studioIn);
+    if (campaignProblem) warnings.push(["campaign-dropped", `the run is recorded without its campaign: studio.${campaignProblem}`]);
     const apiVersion = studioIn.apiVersion ?? undefined;
     if (apiVersion !== undefined && !isApiVersion(apiVersion)) warnings.push(["api-version-dropped", "studio.apiVersion must be 1, 2_dual or 2"]);
-    const value: StudioServing = { ...(isApiVersion(apiVersion) ? { apiVersion } : {}), ...split };
+    const value: StudioServing = { ...(isApiVersion(apiVersion) ? { apiVersion } : {}), ...split, ...campaign };
     if (Object.keys(value).length) serving = value;
   }
 

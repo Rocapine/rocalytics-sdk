@@ -23,6 +23,8 @@ export type PresentationFromSchema = {
     split_id?: string;
     split_revision?: number;
     assignment?: "split" | "single" | "no_id";
+    campaign_id?: string;
+    campaign_revision?: number;
   };
   surface: "present" | "paywall_step" | "placement";
   provider?: "studio" | "external" | "native";

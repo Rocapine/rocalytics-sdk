@@ -1,5 +1,5 @@
 // How the Studio served an onboarding (apiVersion, splitId, splitRevision,
-// assignment): kept with the run, and never in its snapshot.
+// assignment, campaignId, campaignRevision): kept with the run, and never in its snapshot.
 import { describe, expect, it } from "vitest";
 import type { StartOptions } from "../src/onboarding";
 import { validateStart } from "../src/onboarding/input";
@@ -7,7 +7,7 @@ import { parsePersisted } from "../src/onboarding/persisted";
 import { IDENTITY, MANIFEST, freshProcess, harness } from "./harness";
 
 const LINKS = { onboardingId: "87", deploymentId: "412", audienceId: "9", variantKey: "main" };
-const SERVING = { apiVersion: "2", splitId: "s-1", splitRevision: 4, assignment: "split" } as const;
+const SERVING = { apiVersion: "2", splitId: "s-1", splitRevision: 4, assignment: "split", campaignId: "c-1", campaignRevision: 3 } as const;
 const options = (studio: unknown, extra: object = {}) => ({ ...extra, studio, manifest: MANIFEST }) as unknown as StartOptions;
 const storedRun = (h: ReturnType<typeof harness>) => JSON.parse(Object.values(h.storage.dump())[0]).current;
 
@@ -25,8 +25,8 @@ async function bytes(studio: unknown) {
   return { sent: JSON.stringify(h.sink.received), codes: h.diagnostics.map((d) => d.code) };
 }
 
-describe("studio.apiVersion, splitId, splitRevision, assignment", () => {
-  it("the run sends the same bytes with all four as without", async () => {
+describe("studio.apiVersion, the split and the campaign", () => {
+  it("the run sends the same bytes with all of them as without", async () => {
     const plain = await bytes(LINKS);
     const served = await bytes({ ...LINKS, ...SERVING });
     expect(served).toEqual(plain);
@@ -40,7 +40,7 @@ describe("studio.apiVersion, splitId, splitRevision, assignment", () => {
     h.tracker.dispose();
 
     const plain = harness();
-    plain.tracker.start(options({ ...LINKS, apiVersion: null, splitId: null, splitRevision: null, assignment: null })).enterStep("welcome");
+    plain.tracker.start(options({ ...LINKS, apiVersion: null, splitId: null, splitRevision: null, assignment: null, campaignId: null, campaignRevision: null })).enterStep("welcome");
     await plain.tick();
     expect(storedRun(plain)).not.toHaveProperty("serving");
     expect(plain.diagnostics).toEqual([]);
@@ -53,7 +53,7 @@ describe("studio.apiVersion, splitId, splitRevision, assignment", () => {
     first.kill();
     const second = harness({ storage: first.storage, time: first.time, create: await freshProcess() });
     // The Studio now answers another revision: still the same run, as first served.
-    const run = await second.tracker.resume(options({ ...LINKS, ...SERVING, splitRevision: 5 }));
+    const run = await second.tracker.resume(options({ ...LINKS, ...SERVING, splitRevision: 5, campaignRevision: 4 }));
     expect(run).not.toBeNull();
     await second.tick();
     expect(storedRun(second).serving).toEqual(SERVING);
@@ -65,9 +65,12 @@ describe("studio.apiVersion, splitId, splitRevision, assignment", () => {
   });
 
   it.each([
-    ["a bad revision keeps the API version", { ...SERVING, splitRevision: 0 }, { apiVersion: "2" }, ["split-dropped"]],
+    ["a bad split revision keeps the API version and the campaign", { ...SERVING, splitRevision: 0 }, { apiVersion: "2", campaignId: "c-1", campaignRevision: 3 }, ["split-dropped"]],
     ["a split without its id", { assignment: "split" }, undefined, ["split-dropped"]],
-    ["a bad API version keeps the split", { ...SERVING, apiVersion: 2 }, { splitId: "s-1", splitRevision: 4, assignment: "split" }, ["api-version-dropped"]],
+    ["a bad API version keeps the split", { ...SERVING, apiVersion: 2 }, { splitId: "s-1", splitRevision: 4, assignment: "split", campaignId: "c-1", campaignRevision: 3 }, ["api-version-dropped"]],
+    ["a bad campaign keeps the split", { ...SERVING, campaignRevision: 0 }, { apiVersion: "2", splitId: "s-1", splitRevision: 4, assignment: "split" }, ["campaign-dropped"]],
+    ["a campaign revision without its campaign", { campaignRevision: 3 }, undefined, ["campaign-dropped"]],
+    ["a campaign alone", { campaignId: "c-1" }, { campaignId: "c-1" }, []],
     ["single with null ids", { apiVersion: "2_dual", splitId: null, splitRevision: null, assignment: "single" }, { apiVersion: "2_dual", assignment: "single" }, []],
   ])("%s: the run still starts", (_, input, serving, codes) => {
     const r = validateStart(options({ ...LINKS, ...input }));
@@ -76,7 +79,7 @@ describe("studio.apiVersion, splitId, splitRevision, assignment", () => {
     expect(r.value.warnings.map(([c]) => c)).toEqual(codes);
   });
 
-  it.each([null, "x", {}, { ...SERVING, splitRevision: -1 }, { apiVersion: "3" }])("a malformed stored value (%j) is dropped, and the run kept", async (serving) => {
+  it.each([null, "x", {}, { ...SERVING, splitRevision: -1 }, { ...SERVING, campaignId: "" }, { apiVersion: "3" }])("a malformed stored value (%j) is dropped, and the run kept", async (serving) => {
     const h = harness();
     h.tracker.start(options(LINKS)).enterStep("welcome");
     await h.tick();

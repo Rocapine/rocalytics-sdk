@@ -1,4 +1,5 @@
 import type { WireRunContext } from "../core/context";
+import { readCampaign, type CampaignInfo } from "../core/campaign";
 import { readSplit, type SplitInfo } from "../core/split";
 import { hasBadText, utf8ByteLength } from "../core/text";
 import { toTimestamp } from "../core/time";
@@ -53,6 +54,15 @@ export function splitOf(info: PaywallPresentationInfo): { split?: SplitInfo; pro
   return read;
 }
 
+/** The Studio campaign `info` names, or why it is left out of the snapshot. Never a reason to refuse the start. */
+export function campaignOf(info: PaywallPresentationInfo): { campaign?: CampaignInfo; problem?: string } {
+  const read = readCampaign(info);
+  if (read.campaign && (info.provider ?? "studio") !== "studio") {
+    return { problem: `a campaign belongs to a Studio-served paywall, not to provider ${info.provider}` };
+  }
+  return read;
+}
+
 export interface PresentationState {
   readonly id: string;
   seq: number;
@@ -82,12 +92,18 @@ export function createState(info: PaywallPresentationInfo, presentationId: strin
   if (info.placement !== undefined) paywall.placement = info.placement;
   if (info.externalPaywallId !== undefined) paywall.external_paywall_id = info.externalPaywallId;
   if (info.providerName !== undefined) paywall.provider_name = info.providerName;
-  // v1.2: last, and only when the Studio's answer carried them.
+  // v1.2: after them, and only when the Studio's answer carried them.
   const { split } = splitOf(info);
   if (split) {
     if (split.splitId !== undefined) paywall.split_id = split.splitId;
     if (split.splitRevision !== undefined) paywall.split_revision = split.splitRevision;
     paywall.assignment = split.assignment;
+  }
+  // v1.3: last, and only for a paywall served from a campaign.
+  const { campaign } = campaignOf(info);
+  if (campaign) {
+    paywall.campaign_id = campaign.campaignId;
+    if (campaign.campaignRevision !== undefined) paywall.campaign_revision = campaign.campaignRevision;
   }
   return {
     id: presentationId,

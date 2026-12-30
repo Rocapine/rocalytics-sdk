@@ -1,4 +1,4 @@
-// Paywall presentation contract v1.2 (schema_version 1): the payload types.
+// Paywall presentation contract v1.3 (schema_version 1): the payload types.
 // Normative text: docs/paywall-presentation-contract.md. src/paywall/contract.ts
 // is this file, byte for byte, except its import line (test/paywall-docs.test.ts).
 import type { RunContext, Timestamp } from "../onboarding/contract";
@@ -36,6 +36,10 @@ export interface PresentationPaywall {
   split_revision?: number;
   /** v1.2. Only for a paywall the Studio served. Absent when its answer carried none. */
   assignment?: PresentationAssignment;
+  /** v1.3. The Studio campaign the paywall was served from. Only for a paywall the Studio served. */
+  campaign_id?: string;
+  /** v1.3. The campaign's revision at the time. Only with campaign_id. */
+  campaign_revision?: number;
 }
 
 export interface PresentationTransaction {

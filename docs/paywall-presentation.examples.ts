@@ -80,4 +80,10 @@ export const SINGLE_SHOWN: PaywallPresentationSnapshot = {
   ...SPLIT_SHOWN, presentation_id: "0192f1a2-7c3d-7e4f-8a5b-6c7d8e9f0a21", paywall: { ...paywall, assignment: "single" },
 } as PaywallPresentationSnapshot;
 
-export const ALL_EXAMPLES: PaywallPresentationSnapshot[] = [...PURCHASED_ANDROID, DISMISSED_STEP, RENDER_ERROR, EXTERNAL_PLACEMENT, NATIVE_STEP, SPLIT_SHOWN, SINGLE_SHOWN];
+/** v1.3: served from a Studio campaign, and drawn by its split. */
+export const CAMPAIGN_SHOWN: PaywallPresentationSnapshot = {
+  ...SPLIT_SHOWN, presentation_id: "0192f1a2-7c3d-7e4f-8a5b-6c7d8e9f0a22",
+  paywall: { ...SPLIT_SHOWN.paywall, campaign_id: "c1a5e0b4-6d2f-4a37-9e18-3b7c5d9f2a60", campaign_revision: 4 },
+} as PaywallPresentationSnapshot;
+
+export const ALL_EXAMPLES: PaywallPresentationSnapshot[] = [...PURCHASED_ANDROID, DISMISSED_STEP, RENDER_ERROR, EXTERNAL_PLACEMENT, NATIVE_STEP, SPLIT_SHOWN, SINGLE_SHOWN, CAMPAIGN_SHOWN];

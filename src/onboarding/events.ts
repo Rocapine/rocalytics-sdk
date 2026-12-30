@@ -10,11 +10,13 @@ import type { StudioAssignment } from "../core/split";
 import type { Answer, OnboardingRunSnapshot, Timestamp } from "./contract";
 
 
-/** The Studio's draw for this run, from its v2 routes. All null when it did not say. */
+/** The Studio's draw for this run, and the campaign it was served from, from its v2 routes. All null when it did not say. */
 export interface StudioDraw {
   splitId?: string | null;
   splitRevision?: number | null;
   assignment?: StudioAssignment | null;
+  campaignId?: string | null;
+  campaignRevision?: number | null;
 }
 
 export interface OnboardingRunStartedEvent {
@@ -32,6 +34,10 @@ export interface OnboardingRunStartedEvent {
   split_id: string | null;
   split_revision: number | null;
   assignment: StudioAssignment | null;
+  /** The Studio campaign the onboarding was served from. Left out when there was none. */
+  campaign_id?: string;
+  /** The campaign's revision at the time. Only with `campaign_id`. */
+  campaign_revision?: number;
   app_version: string;
   build: string | null;
   os_version: string | null;
@@ -122,6 +128,9 @@ export function toOnboardingEvents(snapshot: OnboardingRunSnapshot, draw: Studio
       split_id: orNull(draw.splitId),
       split_revision: orNull(draw.splitRevision),
       assignment: orNull(draw.assignment),
+      // Only when served from a campaign: without one the event keeps its earlier bytes.
+      ...(draw.campaignId != null ? { campaign_id: draw.campaignId } : {}),
+      ...(draw.campaignId != null && draw.campaignRevision != null ? { campaign_revision: draw.campaignRevision } : {}),
       app_version: snapshot.context.app_version,
       build: snapshot.context.build,
       os_version: snapshot.context.os_version,

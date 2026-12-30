@@ -1,6 +1,6 @@
 # Paywall presentation contract
 
-Version 1.2 (`schema_version: 1`). This document is normative. The [JSON Schema](paywall-presentation.schema.json) and the [TypeScript types](paywall-presentation.types.ts) implement it, and [examples](paywall-presentation.examples.ts) illustrate it. Where they disagree, this text wins and the others are bugs.
+Version 1.3 (`schema_version: 1`). This document is normative. The [JSON Schema](paywall-presentation.schema.json) and the [TypeScript types](paywall-presentation.types.ts) implement it, and [examples](paywall-presentation.examples.ts) illustrate it. Where they disagree, this text wins and the others are bugs.
 
 A **presentation** is one paywall shown to one device: from the moment a paywall is resolved for display until it closes. Since v1.1 the paywall may be one the Studio does not serve: a third-party paywall service's, or one the app renders with its own code (P14). The tracker in `@rocapine/rocalytics-sdk/paywall` sends it as up to three snapshots. Its envelope (`schema_version`, `seq`, `sent_at`, `context`) is the [onboarding run contract](onboarding-run-contract.md)'s, unchanged.
 
@@ -15,6 +15,7 @@ A **presentation** is one paywall shown to one device: from the moment a paywall
 7. [Versioning](#7-versioning)
 8. [Changes in v1.1](#8-changes-in-v11)
 9. [Changes in v1.2](#9-changes-in-v12)
+10. [Changes in v1.3](#10-changes-in-v13)
 
 ## 1. Decisions
 
@@ -38,6 +39,7 @@ A **presentation** is one paywall shown to one device: from the moment a paywall
 | P16 | No vendor enum | The service's name travels only as free text in `paywall.provider_name`, never as an enum value. |
 | P17 | Split | `paywall.split_id`, `paywall.split_revision` and `paywall.assignment` say which Studio split the paywall came from and how it was picked. They are the served catalog's values, fixed when the presentation starts: a split edited while the paywall is open changes nothing. They are a label on the presentation, so they never cost it. The tracker and the ingest both drop a bad split and keep the snapshot, and the ingest keeps the split of the first snapshot it accepts instead of rejecting a later one that differs (unlike the rest of `paywall`, P6). |
 | P18 | Exposure | A presentation counts as an exposure to a split only when `assignment` is `split` and `shown_at` is set (P7), and it is dated by `shown_at`. `single` (one candidate) and `no_id` (Control served because the request carried no id to draw on) never are. |
+| P19 | Campaign | `paywall.campaign_id` and `paywall.campaign_revision` say which Studio campaign the paywall was served from, and its revision then. They are the served catalog's values, fixed when the presentation starts. Like the split (P17) they are a label and never cost the presentation: the tracker and the ingest both drop a bad campaign and keep the snapshot, with its split, and the ingest keeps the campaign of the first snapshot it accepts. |
 
 ## 2. A complete payload
 
@@ -105,6 +107,8 @@ The last of three sends of a purchased presentation on Android:
 | `paywall.split_id` | string, optional, 1 to 128 | v1.2. The Studio split the paywall was served from (P17). |
 | `paywall.split_revision` | integer 1 to 2147483647, optional | v1.2. The split's revision when it was served: which shares were in force. |
 | `paywall.assignment` | `split` \| `single` \| `no_id`, optional | v1.2. How the paywall was picked (P18). Absent when the Studio's answer carried none, and for a paywall the Studio did not serve. |
+| `paywall.campaign_id` | string, optional, 1 to 128 | v1.3. The Studio campaign the paywall was served from (P19). Absent when it was not served from one, and for a paywall the Studio did not serve. |
+| `paywall.campaign_revision` | integer 1 to 2147483647, optional | v1.3. The campaign's revision when it was served. |
 | `surface` | `present` \| `paywall_step` \| `placement` | A `present()` call, a `Paywall` step inside an onboarding, or (v1.1) any other in-app trigger. |
 | `provider` | `studio` \| `external` \| `native`, optional | v1.1. Who served the paywall (P14). Absent means `studio`. |
 | `onboarding_run` | object, optional | Only with `paywall_step`: the onboarding run's `run_id` and `step_key`. |
@@ -128,6 +132,7 @@ All timestamps have exactly three fractional digits (onboarding D24). A snapshot
 - The ids `provider` requires are present (P15), with an absent `provider` read as `studio`.
 - `split_id` and `split_revision` appear together, and only with `assignment`. `assignment: "split"` requires both.
 - The three split fields appear only with provider `studio`, or none.
+- `campaign_revision` appears only with `campaign_id`, and both only with provider `studio`, or none.
 
 ## 5. Transport
 
@@ -139,7 +144,7 @@ All timestamps have exactly three fractional digits (onboarding D24). A snapshot
 - `rejected` when the snapshot fails the schema or section 4, exceeds 16 KiB, or changes an immutable field (P6).
 - `accepted` otherwise: the snapshot replaces the stored one.
 
-The split fields are the exception (P17). When they fail the schema or section 4, all three are removed and the rest of the snapshot is judged without them. When they differ from the stored ones, the snapshot is accepted and the stored ones stay.
+The split fields are the exception (P17). When they fail the schema or section 4, all three are removed and the rest of the snapshot is judged without them. When they differ from the stored ones, the snapshot is accepted and the stored ones stay. The two campaign fields are the same exception, judged apart from the split (P19): a bad campaign keeps the split, and a bad split keeps the campaign.
 
 The server checks the `paywall` string fields' lengths in UTF-8 bytes, not characters: 128 bytes for the ids, 32 for `provider_name`. A value within the character limit but over the byte limit, which only multibyte text can be, is `rejected`. So is a snapshot holding a U+0000 or a lone surrogate in any string. The SDK's tracker checks the `paywall` ids and `provider_name` by these rules: `start()` refuses a value that breaks them as `invalid-info` and sends nothing. A store id in `transaction` that breaks them, or its 1024-byte limit, is left out rather than sent. The `context` strings are not checked this way.
 
@@ -163,6 +168,8 @@ v1.1 is additive and keeps `schema_version: 1`: every v1 snapshot is a valid v1.
 
 v1.2 is additive in the same way: an ingest that only knows v1.1 rejects a snapshot carrying a split field, so it must accept v1.2 before any client sends one. A client that sets none of them keeps sending the same bytes.
 
+v1.3 is additive in the same way, for the campaign fields.
+
 ## 8. Changes in v1.1
 
 All additive (section 7):
@@ -179,3 +186,9 @@ All additive (section 7):
 
 - `paywall.split_id`, `paywall.split_revision` and `paywall.assignment`, optional (P17).
 - What counts as an exposure to a split (P18).
+
+## 10. Changes in v1.3
+
+All additive (section 7):
+
+- `paywall.campaign_id` and `paywall.campaign_revision`, optional (P19).
