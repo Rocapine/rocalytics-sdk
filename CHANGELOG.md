@@ -7,6 +7,8 @@ The format follows Keep a Changelog, and the project follows Semantic Versioning
 Versions before 1.0.0 may include breaking changes in a minor release. Once 1.0.0 is released, the entries before it may be truncated from this file.
 
 ## [Unreleased]
+
+## [0.17.0] - 2026-12-30
 ### Added
 - `@rocapine/rocalytics-sdk/paywall`: paywall presentation contract v1.3, additive, `schema_version` still 1. `start()` takes the Studio campaign the paywall was served from, `campaignId` and `campaignRevision`, sent as `paywall.campaign_id` and `campaign_revision`. A start without them sends the same bytes as 0.16.0. A bad campaign, or one on a paywall the Studio did not serve, is left out with a `campaign-dropped` diagnostic; the presentation is still sent, with its split.
 - `@rocapine/rocalytics-sdk/onboarding`: `studio` takes `campaignId` and `campaignRevision`. They are checked and stored with the run, and sent on `onboarding_run_started` as `campaign_id` and `campaign_revision` (`docs/onboarding-events.schema.json`, optional). The run snapshot does not carry them.
